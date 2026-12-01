@@ -198,6 +198,13 @@ class Frame:
     def filter(self, condition): return Frame([r for i, r in enumerate(self.rows) if condition.fn(self, i)], self.types)
     def limit(self, n): return Frame(self.rows[:n], self.types)
     def count(self): return len(self.rows)
+    def distinct(self):
+        seen, rows = set(), []
+        for r in self.rows:
+            key = tuple(sorted(r.items()))
+            if key not in seen: seen.add(key); rows.append(r)
+        return Frame(rows, self.types)
+    def collect(self): return [dict(r) for r in self.rows]
     def select(self, *names): return Frame([{k: r[k] for k in names} for r in self.rows], {k: self.types[k] for k in names})
     def groupBy(self, *keys):
         frame = self
