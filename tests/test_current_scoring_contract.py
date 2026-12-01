@@ -136,6 +136,30 @@ class CurrentScoringTest(unittest.TestCase):
         self.assertEqual(full.rows, new.rows)  # all 47 features, NULL positions and audit columns, exactly
         self.assertTrue(any(r['route_id'] is None for r in new.rows))
 
+    def test_anomalies_in_pruned_out_trips_still_block(self):
+        pruned_trip = dict(self.source.rows[0], route_id='rx', entity_id='x', trip_id='x', vehicle_id='x')
+        cases = {
+            'Static arrival_seconds decrease': [dict(pruned_trip, stop_id='sx', arrival_seconds=500),
+                dict(pruned_trip, stop_id='sy', stop_sequence=2, arrival_seconds=100)],
+            'Alert snapshot': [dict(pruned_trip, stop_id='sx', matched_alert_feed_timestamp=999)],
+            'Invalid vehicle provenance': [dict(pruned_trip, stop_id='sx', position_time_diff_seconds=500)],
+        }
+        for message, rows in cases.items():
+            source = Frame(self.source.rows + rows, self.source.types)
+            # The anomalous trip shares no route or stop with the selected snapshot, so it is pruned out ...
+            kept = self.c['prune_history_to_selected_keys'](source.filter(Functions.col('feed_timestamp') <= 101), 101)
+            self.assertFalse(any(r['route_id'] == 'rx' for r in kept.rows), message)
+            # ... but must still block the run, exactly as with the full history.
+            with self.assertRaisesRegex(ValueError, message):
+                self.prepare(source)
+
+    def test_key_collection_stops_explicitly_above_the_limit(self):
+        self.c['MAX_PRUNE_KEYS'] = 1
+        extra = [dict(self.source.rows[3], stop_id=f'extra{i}', stop_sequence=10 + i) for i in range(2)]
+        source = Frame(self.source.rows + extra, self.source.types)
+        with self.assertRaisesRegex(ValueError, 'refuses to truncate'):
+            self.c['prune_history_to_selected_keys'](source.filter(Functions.col('feed_timestamp') <= 101), 101)
+
     def test_scoring_without_labels_keeps_distinct_next_stop_and_null_next_delay(self):
         result = self.prepare()
         self.assertEqual(result.count(),1)

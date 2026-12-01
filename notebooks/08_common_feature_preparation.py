@@ -471,6 +471,52 @@ def validate_scoring_rows(df):
         "Infinite model input")
 
 
+MAX_PRUNE_KEYS = 50_000  # per key column; far above one snapshot's routes/stops, never truncates silently
+
+
+def _collect_bounded_keys(selected, column):
+    """Collect the distinct non-null keys of one snapshot; stop explicitly above MAX_PRUNE_KEYS."""
+    rows = (selected.select(column).filter(F.col(column).isNotNull()).distinct()
+            .limit(MAX_PRUNE_KEYS + 1).collect())
+    if len(rows) > MAX_PRUNE_KEYS:
+        raise ValueError(f"Snapshot has more than {MAX_PRUNE_KEYS} distinct {column} values; "
+                         "key pruning refuses to truncate or run unbounded")
+    return [r[column] for r in rows]
+
+
+def validate_full_history_invariants(observable):
+    """Checks that used to run on the whole history inside prepare_common_features/validate_common_causality.
+
+    Pruning must not weaken them, so the trip- and row-local ones run on the unpruned history here, with
+    the same conditions and messages. Only trip-local windows are computed (no historical RANGE windows).
+    The historical max-feed-timestamp < feed_timestamp check is not repeated: for pruned rows it is
+    guaranteed by the frame (unboundedPreceding..-1 on feed_timestamp), not by the data, and it still
+    runs on every retained row.
+    """
+    stop_order = Window.partitionBy(*TRIP_SNAPSHOT_KEY).orderBy("stop_sequence")
+    checked = (observable
+        .withColumn("lag_1_stop_sequence_audit", F.lag("stop_sequence", 1).over(stop_order))
+        .withColumn("rolling_max_stop_sequence_audit", F.max("stop_sequence").over(stop_order.rowsBetween(-2, 0)))
+        .withColumn("next_scheduled_arrival_seconds_audit", F.lead("arrival_seconds", 1).over(stop_order))
+        .withColumn("scheduled_seconds_to_next_stop",
+                    F.col("next_scheduled_arrival_seconds_audit") - F.col("arrival_seconds")))
+    assert_no_rows(checked, F.col("scheduled_seconds_to_next_stop") < 0,
+        "Static arrival_seconds decrease in stop order; inspect schedule enrichment")
+    assert_no_rows(checked,
+        (F.col("matched_alert_feed_timestamp") > F.col("feed_timestamp"))
+        | ~F.col("alert_snapshot_available_flag").eqNullSafe(F.col("matched_alert_feed_timestamp").isNotNull()),
+        "Alert snapshot availability or timing is inconsistent")
+    assert_no_rows(checked,
+        (F.col("lag_1_stop_sequence_audit") >= F.col("stop_sequence"))
+        | (F.col("rolling_max_stop_sequence_audit") > F.col("stop_sequence")),
+        "Stop history crosses the current observation")
+    assert_no_rows(checked,
+        (F.col("vehicle_datetime") > F.col("feed_datetime"))
+        | (F.col("position_time_diff_seconds") < 0) | (F.col("position_time_diff_seconds") > 180)
+        | (F.col("vehicle_datetime").isNull() != F.col("position_time_diff_seconds").isNull()),
+        "Invalid vehicle provenance")
+
+
 def prune_history_to_selected_keys(observable, feed_timestamp):
     """Keep the selected snapshot plus history rows that can reach its history windows.
 
@@ -479,8 +525,8 @@ def prune_history_to_selected_keys(observable, feed_timestamp):
     Rows of other keys cannot change any scored value; null keys never match, as before.
     """
     selected = observable.filter(F.col("feed_timestamp") == feed_timestamp)
-    routes = [r["route_id"] for r in selected.select("route_id").distinct().collect() if r["route_id"] is not None]
-    stops = [r["stop_id"] for r in selected.select("stop_id").distinct().collect() if r["stop_id"] is not None]
+    routes = _collect_bounded_keys(selected, "route_id")
+    stops = _collect_bounded_keys(selected, "stop_id")
     return observable.filter((F.col("feed_timestamp") == feed_timestamp)
         | F.col("route_id").isin(*routes) | F.col("stop_id").isin(*stops))
 
@@ -506,7 +552,8 @@ def prepare_scoring_dataset(source, source_version, feed_timestamp, prepared_at,
     for keys in [OBS_KEY, TRIP_SNAPSHOT_KEY + ["stop_sequence"]]:
         if observable.groupBy(*keys).count().filter(F.col("count") > 1).limit(1).count():
             raise ValueError("Ambiguous Silver observation/stop ordering")
-    # Duplicate/ordering checks above stay on the full history; only the window computation is pruned.
+    # Duplicate/ordering and trip/row-local invariants stay on the full history; only the historical windows are pruned.
+    validate_full_history_invariants(observable)
     features = prepare_common_features(prune_history_to_selected_keys(observable, feed_timestamp))
     validate_common_causality(features)
     scoring = select_scoring_rows(features, feed_timestamp)
