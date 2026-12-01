@@ -471,6 +471,20 @@ def validate_scoring_rows(df):
         "Infinite model input")
 
 
+def prune_history_to_selected_keys(observable, feed_timestamp):
+    """Keep the selected snapshot plus history rows that can reach its history windows.
+
+    Every HISTORY_SPECS partition is a subset of a route_id or a stop_id partition, so a row whose
+    route_id and stop_id are both absent from the selected snapshot is in no partition of a selected row.
+    Rows of other keys cannot change any scored value; null keys never match, as before.
+    """
+    selected = observable.filter(F.col("feed_timestamp") == feed_timestamp)
+    routes = [r["route_id"] for r in selected.select("route_id").distinct().collect() if r["route_id"] is not None]
+    stops = [r["stop_id"] for r in selected.select("stop_id").distinct().collect() if r["stop_id"] is not None]
+    return observable.filter((F.col("feed_timestamp") == feed_timestamp)
+        | F.col("route_id").isin(*routes) | F.col("stop_id").isin(*stops))
+
+
 def prepare_scoring_dataset(source, source_version, feed_timestamp, prepared_at, batch_id):
     """Prepare full past context BEFORE selecting the current snapshot; never read labeled data."""
     verify_feature_contract()
@@ -492,7 +506,8 @@ def prepare_scoring_dataset(source, source_version, feed_timestamp, prepared_at,
     for keys in [OBS_KEY, TRIP_SNAPSHOT_KEY + ["stop_sequence"]]:
         if observable.groupBy(*keys).count().filter(F.col("count") > 1).limit(1).count():
             raise ValueError("Ambiguous Silver observation/stop ordering")
-    features = prepare_common_features(observable)
+    # Duplicate/ordering checks above stay on the full history; only the window computation is pruned.
+    features = prepare_common_features(prune_history_to_selected_keys(observable, feed_timestamp))
     validate_common_causality(features)
     scoring = select_scoring_rows(features, feed_timestamp)
     validate_scoring_rows(scoring)

@@ -102,6 +102,40 @@ class CurrentScoringTest(unittest.TestCase):
         return self.c['prepare_scoring_dataset'](source or self.source, 7, 101,
             datetime.fromtimestamp(103, ROME),'fixture-batch')
 
+    def test_key_pruning_is_equivalent_to_full_history_and_drops_unrelated_keys(self):
+        base = self.source.rows[0]
+        ts = lambda t: dict(feed_timestamp=t, feed_datetime=datetime.fromtimestamp(t, ROME))
+        extra = [
+            # unrelated route and stop: must be pruned
+            dict(base, **ts(100), route_id='rx', stop_id='sx', entity_id='x', trip_id='x', vehicle_id='x', arrival_delay_seconds=500),
+            dict(base, **ts(99), route_id='rx', stop_id='sy', entity_id='x', trip_id='x', vehicle_id='x', arrival_delay_seconds=7),
+            # same stop, other route: reaches the stop partition
+            dict(base, **ts(99), route_id='rz', entity_id='z', trip_id='z', vehicle_id='z', arrival_delay_seconds=40),
+            # same route, other stop (and other hour): reaches route partitions
+            dict(base, **ts(98), stop_id='s9', entity_id='w', trip_id='w', vehicle_id='w', arrival_delay_seconds=-20),
+            dict(base, **ts(97), stop_id='s9', entity_id='w', trip_id='w', vehicle_id='w', arrival_delay_seconds=None),
+            # null keys never contribute to a keyed partition
+            dict(base, **ts(96), route_id=None, entity_id='n', trip_id='n', vehicle_id='n', arrival_delay_seconds=1000),
+            dict(base, **ts(101), route_id=None, stop_id='sn', entity_id='n2', trip_id='n2', vehicle_id='n2'),
+            dict(base, **ts(101), route_id=None, stop_id='sn', stop_sequence=2, entity_id='n2', trip_id='n2', vehicle_id='n2'),
+        ]
+        source = Frame(self.source.rows + extra, self.source.types)
+        pruned = self.c['prune_history_to_selected_keys'](source.filter(Functions.col('feed_timestamp') <= 101), 101)
+        kept = {(r['route_id'], r['stop_id']) for r in pruned.rows}
+        self.assertNotIn(('rx', 'sx'), kept)
+        self.assertNotIn(('rx', 'sy'), kept)
+        self.assertIn(('rz', 's1'), kept)
+        self.assertIn(('r', 's9'), kept)
+        self.assertLess(pruned.count(), source.filter(Functions.col('feed_timestamp') <= 101).count())
+        new = self.prepare(source)
+        self.c['prune_history_to_selected_keys'] = lambda observable, feed_timestamp: observable
+        full = self.prepare(source)
+        self.assertGreaterEqual(new.count(), 2)
+        self.assertEqual(full.columns, new.columns)
+        self.assertEqual(full.types, new.types)
+        self.assertEqual(full.rows, new.rows)  # all 47 features, NULL positions and audit columns, exactly
+        self.assertTrue(any(r['route_id'] is None for r in new.rows))
+
     def test_scoring_without_labels_keeps_distinct_next_stop_and_null_next_delay(self):
         result = self.prepare()
         self.assertEqual(result.count(),1)
