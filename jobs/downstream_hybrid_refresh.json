@@ -1,5 +1,5 @@
 {
-  "description": "Refresh downstream separato da ingestion 05. Solo 06 -> 07 -> input scoring 08 -> Gold operativo 13. Nessun training o model scoring. Modalita ibrida: preflight 06a sceglie full o incremental per 06 e 07. Template PAUSED, cadenza periodica ogni 3 ore; l attivazione richiede autorizzazione esplicita separata.",
+  "description": "Refresh downstream separato da ingestion 05. 06a -> 06 -> 07 -> input scoring 08 -> Gold operativo 13 -> dispatch GitHub Persist 14. Il task 14 non legge o scrive tabelle; il workflow esterno esegue inferenza e persistenza Neon. Nessun training o model scoring nei task Delta 06-13. Modalita ibrida: preflight 06a sceglie full o incremental per 06 e 07. Template PAUSED, cadenza periodica ogni 3 ore; l attivazione richiede autorizzazione esplicita separata.",
   "email_notifications": {},
   "format": "MULTI_TASK",
   "max_concurrent_runs": 1,
@@ -106,6 +106,25 @@
       "run_if": "ALL_SUCCESS",
       "task_key": "operational_gold_13",
       "timeout_seconds": 780
+    },
+    {
+      "depends_on": [
+        {
+          "task_key": "operational_gold_13"
+        }
+      ],
+      "disabled": false,
+      "email_notifications": {},
+      "notebook_task": {
+        "base_parameters": {
+          "source_run_id": "{{job.run_id}}"
+        },
+        "notebook_path": "{{NOTEBOOK_ROOT}}/14_trigger_persist_workflow",
+        "source": "WORKSPACE"
+      },
+      "run_if": "ALL_SUCCESS",
+      "task_key": "trigger_persist_14",
+      "timeout_seconds": 120
     }
   ],
   "timeout_seconds": 0,

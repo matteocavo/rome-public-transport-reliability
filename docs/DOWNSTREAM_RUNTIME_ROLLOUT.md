@@ -317,6 +317,72 @@ Controlli, ripetuti su ogni run: SUCCESS senza retry; modalità attesa; Silver e
 - **Visibilità via CLI:** i task values del preflight (motivo e finestre) e l'output di 06 nelle run full non sono leggibili; la modalità full è dedotta dalla cronologia Delta (`CREATE OR REPLACE`).
 - La quota Free residua non è verificabile; nessuno SLA è dichiarato.
 
-### Persist GitHub (separato dallo scheduler)
+### Persist GitHub: stato storico al 28 novembre (superato dall'aggiornamento sotto)
 
 Il workflow `persist` del repository `rome-mobility-intelligence` è un tema distinto e **ancora aperto**: l'ultimo fallimento è un 503 `databricks_daily_quota_exhausted` (quota Free Databricks); un precedente 422 «Current scoring contract is invalid» non è diagnosticato. Nessuno dei due è attribuito allo scheduler ibrido né dichiarato risolto.
+
+
+## Dispatch Persist dopo Gold: 4 dicembre 2026
+
+**Stato: attivato; primo ciclo automatico end-to-end PASS.** La PR #76 del
+[repository RMI](https://github.com/matteocavo/rome-mobility-intelligence/pull/76)
+è mergiata nel commit `1e0f116`. Il workflow Persist non ha più un cron GitHub:
+è attivato via `workflow_dispatch` dal task finale `trigger_persist_14` del job
+Databricks `1084265487272426`. La cadenza ogni 3 ore, il preflight 06a, i cinque
+task precedenti e i rispettivi guard non cambiano.
+
+Catena: `06a → 06 → 07 → 08 → 13 → 14`. Il task 14 dipende da
+`operational_gold_13`, usa `ALL_SUCCESS`, timeout 120 secondi e passa
+`source_run_id={{job.run_id}}`. Non legge né scrive tabelle; invia un solo POST
+GitHub, senza retry, timeout HTTP 20 secondi e redirect bloccati. Il modello ML,
+le 47 feature e l'ammissione server-side della persistenza (età sorgente 0–7200
+secondi inclusi) rimangono invariati.
+
+### Evidenza conservata del primo ciclo
+
+| Controllo | Evidenza UTC del 4 dicembre 2026 |
+| --- | --- |
+| Run Databricks | `90339994387009`, tutti i sei task SUCCESS |
+| Fine task 08 / 13 | 12:45:18 / 12:52:51 |
+| Task 14 | 12:52:52–12:52:59, SUCCESS |
+| Workflow Persist | [47338377292](https://github.com/matteocavo/rome-mobility-intelligence/actions/runs/47338377292), `workflow_dispatch`, source run `90339994387009` |
+| Esito persistenza | HTTP 200 al primo tentativo; 100 valutate, 100 inserite, 0 già presenti, zero retry |
+
+La definizione finale del job, l'export della run e il log GitHub sono conservati
+nelle evidenze operative del proprietario (`persist-activation-prep-20261204`).
+L'export della run e il log sono stati riletti per questa sincronizzazione;
+nessun nuovo run o accesso alle tabelle è stato eseguito. L'assenza di doppie
+esecuzioni nel primo ciclo è riportata dall'osservazione operativa, non dedotta
+dal solo HTTP 204. Il 204 indica dispatch accettato, non persistenza riuscita.
+I 100 nuovi inserimenti non costituiscono un test di conflitto/idempotenza;
+questa resta supportata dal vincolo Neon e da `ON CONFLICT DO NOTHING` e test
+separati. Il watermark esatto e la sua età non sono registrati in queste
+evidenze: non dedurli dalla durata del ciclo. Nessuno SLA è dimostrato.
+
+### Template e sorgente del task 14
+
+`jobs/downstream_hybrid_refresh.json` include ora il task 14 con il percorso
+parametrico `{{NOTEBOOK_ROOT}}/14_trigger_persist_workflow`. Il template resta
+**PAUSED per sicurezza**; il job produttivo osservato è UNPAUSED. Non applicare
+questo template alla cieca per sincronizzare il runtime.
+
+Il sorgente canonico di 14 è nel repository RMI:
+[`databricks/14_trigger_persist_workflow.py`](https://github.com/matteocavo/rome-mobility-intelligence/blob/1e0f116/databricks/14_trigger_persist_workflow.py).
+Non ne viene mantenuta una seconda copia Data/ML. Prima di usare il template,
+importare separatamente il sorgente approvato sotto NOTEBOOK_ROOT e predisporre
+lo scope `rmi_github`, chiave `persist_dispatch_token`, accessibile al run-as.
+Il PAT dedicato è limitato al solo repository RMI con `Actions: read and write`;
+nessun valore segreto è nel template. Annotare la scadenza e ruotarlo prima
+che scada. Non rigenerare token né cambiare ACL come effetto del template.
+
+Se il dispatch fallisce, task 14 e run Databricks falliscono visibilmente, anche
+quando le scritture 06–13 sono già riuscite: non presumere un rollback dati.
+Se il dispatch viene accettato ma Persist fallisce, consultare anche il run
+GitHub correlato; non dedurre l'esito Neon dal successo Databricks. Un ciclo
+Databricks fallito a monte non attiva 14. Il cron non è un fallback implicito.
+Il ripristino coordinato di cron e rimozione/disabilitazione del task richiede
+approvazione separata: nessun retry o rollback automatico. Monitoraggio ordinario;
+nessun ulteriore ciclo di prova obbligatorio per chiudere la validazione iniziale.
+
+E1/O1 del notebook 08 non è distribuito da questa modifica; E2 resta sospesa.
+La dashboard BI e il percorso Gold 13 restano distinti dall'archivio Neon.
