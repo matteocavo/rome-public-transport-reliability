@@ -4,6 +4,14 @@ Lakehouse Databricks per analizzare l'affidabilità del trasporto pubblico di Ro
 dai feed ufficiali GTFS e GTFS-Realtime: ingestion verificabile, feature engineering
 temporale, modellazione storica dei ritardi e output BI documentati.
 
+**Aggiornamento operativo — 4 dicembre 2026:** catena ibrida `06a → 06 → 07 → 08 → 13`
+con task finale `14` che attiva il workflow GitHub Persist del repository RMI dopo il SUCCESS
+Gold. Il cron GitHub di Persist è rimosso; la cadenza Databricks resta ogni 3 ore.
+Primo ciclo con dispatch e persistenza verificati: 100 righe inserite, zero retry.
+Questo è un singolo esito positivo, non uno SLA o una prova di affidabilità di lungo periodo.
+[Configurazione, evidenze e limiti](docs/DOWNSTREAM_RUNTIME_ROLLOUT.md#dispatch-persist-dopo-gold-4-dicembre-2026).
+I riferimenti datati sotto descrivono le rispettive fasi storiche.
+
 **[Evidenze della dashboard e PDF](dashboard/databricks/README.md)** ·
 [Decisioni architetturali](docs/ARCHITECTURE_DECISIONS.md) ·
 [Metodologia](docs/PACE.md) · [Limiti](#limiti)
@@ -357,7 +365,7 @@ Seguire la [roadmap operativa](docs/ROADMAP.md): monitoraggio del Job downstream
 
 **Percorso sostituito:** deployment Spark ML, conservato come implementazione storica/di riferimento; runtime operativo futuro FastAPI/sklearn.
 
-**Da completare:** monitoraggio ordinario del Job downstream (sostenibilità Free, freshness, deletion vector); il workflow Persist GitHub resta un tema aperto separato; backend operativo e presentazione app; mantenimento degli export allineati ai successivi rilasci della dashboard. Non si dichiara un'API live, un modello operativo già distribuito o adozione cittadina.
+**Da completare:** monitoraggio ordinario del Job downstream (sostenibilità Free, freshness, deletion vector); il dispatch Persist dopo Gold è validato inizialmente (4 dicembre), con monitoraggio ordinario e rotazione PAT; backend operativo e presentazione app; mantenimento degli export allineati ai successivi rilasci della dashboard. Non si dichiara un'API live, un modello operativo già distribuito o adozione cittadina.
 
 ## License and Data Attribution
 

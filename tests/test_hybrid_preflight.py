@@ -192,7 +192,21 @@ class JobConfig(unittest.TestCase):
         deps = {k: [d["task_key"] for d in t.get("depends_on", [])] for k, t in self.tasks.items()}
         self.assertEqual(deps, {"preflight_mode": [], "silver_06": ["preflight_mode"],
                                 "enrichment_07": ["silver_06"], "scoring_input_08": ["enrichment_07"],
-                                "operational_gold_13": ["scoring_input_08"]})
+                                "operational_gold_13": ["scoring_input_08"],
+                                "trigger_persist_14": ["operational_gold_13"]})
+
+    def test_persist_dispatch_task_matches_activated_contract(self):
+        task = self.tasks["trigger_persist_14"]
+        self.assertEqual(task["run_if"], "ALL_SUCCESS")
+        self.assertEqual(task["timeout_seconds"], 120)
+        self.assertFalse(task["disabled"])
+        self.assertEqual(task["notebook_task"], {
+            "notebook_path": "{{NOTEBOOK_ROOT}}/14_trigger_persist_workflow",
+            "source": "WORKSPACE",
+            "base_parameters": {"source_run_id": "{{job.run_id}}"},
+        })
+        self.assertNotIn("github_pat", self.raw)
+        self.assertNotIn("persist_dispatch_token", self.raw)
 
     def test_same_dynamic_mode_for_06_and_07(self):
         ref = "{{tasks.preflight_mode.values.run_mode}}"
