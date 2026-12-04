@@ -1,11 +1,63 @@
 # Silver 06: reviewed service-date quarantine recovery
 
-Status: the implementation prepared in commit
-`16db48b5c6fbfe018f242e0d3b9ab5c1e31b01dc` has been deployed and validated on
-Databricks through separately authorized controlled runs. Notebook source SHA-256:
-`60e8504c1fa1dafe1a1b895803f0a5dd07e279f6f05c3d8cfcd1bce875014c20`.
-The repository/workspace source comparison is byte-for-byte; this documentation
-update does not change the notebook, exception registry, model or write gates.
+Status (4 December 2026): notebook 06 is synchronized with the deployed,
+re-exported source below. This PR records an existing production recovery; it
+does not deploy a notebook, change a job, or authorize a run.
+
+## Current recovery: two additional reviewed snapshots
+
+The 3 December correction adds exactly 114 identities, in two complete groups:
+
+| Feed timestamp | Entity | Trip | Route | Vehicle | Rows |
+| --- | --- | --- | --- | --- | --- |
+| 1796089770 | 99 | 10314123 | 314 | A532 | 57 |
+| 1796090991 | 1 | 10314123 | 314 | A532 | 57 |
+
+Each entry requires direction `0`, empty start_time and raw start_date, NULL
+service_date, and its exact stop keys. NULL is not interchangeable with empty
+string. The old 32 identities and their fingerprint are unchanged. The registry
+now contains 146 reviewed identities; ordinary invalid rows are separate.
+
+Fingerprint of the combined 114 new keys:
+`46c4b152ea33cdafbb2928f8f87c218e6381a19a6cdadadd83cf6532053ef075`.
+Per-snapshot fingerprints are
+`845d4baeb85a0bf55d9131603bfd41bbc2e345929521d87894c8a13493ea0e59` and
+`5b77c66c4c53f8e8460c39b4410fc879ece79a709710f024aac5816b1670f926`.
+The bounded test inventory is in `tests/fixtures/silver06_reviewed_114/key_inventory.json`;
+no full Bronze observations are included.
+
+Every represented reviewed snapshot must be complete: any subset of whole
+groups is allowed (including none), while partial, duplicate or foreign keys
+block publication. This replaces the global all-or-none check and works for
+full and incremental windows. Validation occurs before any write. The ordinary
+0.1% cumulative/per-snapshot gate, conservation, ledger marker lifecycle and
+quarantine -> trip_updates -> vehicle_positions -> observations write order
+are unchanged. Bronze and the ML contract are unchanged.
+
+Production re-export SHA-256 (exact bytes, LF/CRLF normalization changes this hash):
+`bd6039f0e7b1da81eb9cd67f4fffe7bc4623eba47d73b94d68a59187f0ae7205`.
+Pre-correction backup SHA-256:
+`559b78b5b66a9964e34a71276016b7a87a5f6767c35517379ba01a5f313df99b`.
+Compare normalized source as well when Git converts line endings. Restoring
+this backup rolls back code only, not Delta writes; the known invalid feed
+would block again. Exact data rollback is not assumed.
+
+Existing saved run evidence `1081497523061086` confirms the first automatic
+cycle after deployment completed SUCCESS on 3 December, 09:31:21-10:34:08 UTC,
+including 06/07/08/13. No new cloud validation is performed by this repository
+synchronization. Offline tests exercise real AST-extracted definitions and an
+expression double, not Spark/Delta integration.
+
+The hybrid job template remains unchanged: task 14 activation is coordinated
+separately in RMI PR #76 (`docs/PERSISTENCE_EVENT_DISPATCH.md` in that repository).
+Do not overwrite a live job using the five-task template after task 14 is
+activated without reconciling that separately approved addition. E1/O1 deployment
+and E2 are outside this synchronization.
+
+## Original November recovery (historical record)
+
+The following sections describe the original 32-row recovery and its original
+versions and limits. Current registry counts and source hashes are those above.
 
 ## Verified cause and scope
 
@@ -15,7 +67,7 @@ Notebook 06 rebuilds Silver from pinned Bronze versions. Feed `1794498556`
 repeats this failure even when later ingestion succeeds.
 
 The exception covers exactly the reviewed identities of entity `1255`, trip
-`101528146R50972`, vehicle `7740`, stop sequences 2–33. The isolated entity
+`101528146R50972`, vehicle `7740`, stop sequences 2â€“33. The isolated entity
 `1308` row is not registered; it retains ordinary exclusion/gate treatment.
 No date is invented and no Bronze row is changed.
 

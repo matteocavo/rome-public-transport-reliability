@@ -528,13 +528,17 @@ vehicle_positions_silver = deduplicate_latest(
 # COMMAND ----------
 
 # Reviewed, exact-identity exception (2026-11-20). Bronze is NOT modified.
-# Scope: ONLY the 32 rows of entity 1255 / trip 101528146R50972 in snapshot 1794498556 (transient feed glitch:
+# Original scope: 32 rows of entity 1255 / trip 101528146R50972 in snapshot 1794498556 (reviewed feed anomaly:
 # trip descriptor with empty start_date). The single entity-1308 row of that snapshot is NOT registered and stays
 # under the ordinary 0.1% gate. Other identities or changes to the checked profile remain unreviewed.
+# Added 2026-12-03: 57 exact keys in each of snapshots 1796089770 / 1796090991.
+# Evidence: Bronze v6290; blank start_date/start_time, route 314, trip 10314123, vehicle A532.
+# No automatic acceptance of other identities or profiles; Bronze remains unchanged.
 REVIEWED_SERVICE_DATE_EXCEPTIONS = {
     1794498556: {
         "entity_id": "1255", "trip_id": "101528146R50972", "n": 32,
-        "vehicle_id": "7740", "direction_id": "0",   # content profile: route_id/start_time must also be empty
+        "vehicle_id": "7740", "direction_id": "0",
+        "route_id": "", "start_time": "", "service_date_raw": "",
         "sha256": "f1e98d9ab7629000f335e0d341c3e4b018bfbe46ba92af06aece03f97ea73867",
         "stop_keys": [
         ("10", "80519"),
@@ -571,6 +575,146 @@ REVIEWED_SERVICE_DATE_EXCEPTIONS = {
         ("9", "80518"),
         ],
     },
+    1796089770: {
+        "entity_id": "99",
+        "trip_id": "10314123",
+        "n": 57,
+        "vehicle_id": "A532",
+        "direction_id": "0",
+        "route_id": "314",
+        "start_time": "",
+        "service_date_raw": "",
+        "sha256": "845d4baeb85a0bf55d9131603bfd41bbc2e345929521d87894c8a13493ea0e59",
+        "stop_keys": [
+            ('10', '71220'),
+            ('11', '71221'),
+            ('12', '78974'),
+            ('13', '71224'),
+            ('14', '71225'),
+            ('15', '71226'),
+            ('16', '71227'),
+            ('17', '82441'),
+            ('18', '71229'),
+            ('19', '71230'),
+            ('2', '71077'),
+            ('20', '73459'),
+            ('21', '73460'),
+            ('22', '73461'),
+            ('23', '73564'),
+            ('24', '73463'),
+            ('25', '73465'),
+            ('26', '73466'),
+            ('27', '82111'),
+            ('28', '81906'),
+            ('29', '73469'),
+            ('3', '73454'),
+            ('30', '73468'),
+            ('31', '76278'),
+            ('32', '73471'),
+            ('33', '73473'),
+            ('34', '82565'),
+            ('35', '76281'),
+            ('36', '73476'),
+            ('37', '73477'),
+            ('38', '73478'),
+            ('39', '73479'),
+            ('4', '71214'),
+            ('40', '73480'),
+            ('41', '82515'),
+            ('42', '73484'),
+            ('43', '73485'),
+            ('44', '73486'),
+            ('45', '73488'),
+            ('46', '73490'),
+            ('47', '73494'),
+            ('48', '73498'),
+            ('49', '73500'),
+            ('5', '71216'),
+            ('50', '73501'),
+            ('51', '73503'),
+            ('52', '73504'),
+            ('53', '73507'),
+            ('54', '73509'),
+            ('55', '73506'),
+            ('56', '73510'),
+            ('57', '73511'),
+            ('58', '73512'),
+            ('6', '71217'),
+            ('7', '71245'),
+            ('8', '82507'),
+            ('9', '71219'),
+        ],
+    },
+    1796090991: {
+        "entity_id": "1",
+        "trip_id": "10314123",
+        "n": 57,
+        "vehicle_id": "A532",
+        "direction_id": "0",
+        "route_id": "314",
+        "start_time": "",
+        "service_date_raw": "",
+        "sha256": "5b77c66c4c53f8e8460c39b4410fc879ece79a709710f024aac5816b1670f926",
+        "stop_keys": [
+            ('10', '71220'),
+            ('11', '71221'),
+            ('12', '78974'),
+            ('13', '71224'),
+            ('14', '71225'),
+            ('15', '71226'),
+            ('16', '71227'),
+            ('17', '82441'),
+            ('18', '71229'),
+            ('19', '71230'),
+            ('2', '71077'),
+            ('20', '73459'),
+            ('21', '73460'),
+            ('22', '73461'),
+            ('23', '73564'),
+            ('24', '73463'),
+            ('25', '73465'),
+            ('26', '73466'),
+            ('27', '82111'),
+            ('28', '81906'),
+            ('29', '73469'),
+            ('3', '73454'),
+            ('30', '73468'),
+            ('31', '76278'),
+            ('32', '73471'),
+            ('33', '73473'),
+            ('34', '82565'),
+            ('35', '76281'),
+            ('36', '73476'),
+            ('37', '73477'),
+            ('38', '73478'),
+            ('39', '73479'),
+            ('4', '71214'),
+            ('40', '73480'),
+            ('41', '82515'),
+            ('42', '73484'),
+            ('43', '73485'),
+            ('44', '73486'),
+            ('45', '73488'),
+            ('46', '73490'),
+            ('47', '73494'),
+            ('48', '73498'),
+            ('49', '73500'),
+            ('5', '71216'),
+            ('50', '73501'),
+            ('51', '73503'),
+            ('52', '73504'),
+            ('53', '73507'),
+            ('54', '73509'),
+            ('55', '73506'),
+            ('56', '73510'),
+            ('57', '73511'),
+            ('58', '73512'),
+            ('6', '71217'),
+            ('7', '71245'),
+            ('8', '82507'),
+            ('9', '71219'),
+        ],
+    },
 }
 
 
@@ -581,6 +725,10 @@ def reviewed_exception_keys(snapshot, entry):
 def validate_reviewed_service_date_registry(registry):
     """Verify the reviewed identities before constructing any exception."""
     for _snap, _entry in registry.items():
+        for field in ("entity_id", "trip_id", "vehicle_id", "direction_id",
+                      "route_id", "start_time", "service_date_raw"):
+            if type(_entry.get(field)) is not str:
+                raise ValueError("reviewed service_date content profile corrupted; write blocked")
         _keys = reviewed_exception_keys(_snap, _entry)
         _digest = hashlib.sha256("\n".join("|".join(k) for k in sorted(_keys)).encode()).hexdigest()
         if len(set(_keys)) != _entry["n"] or len(_keys) != _entry["n"] or _digest != _entry["sha256"]:
@@ -599,12 +747,34 @@ def reviewed_service_date_exception_expr(registry):
             & (F.col("trip_id").cast("string") == _entry["trip_id"])
             & (F.col("vehicle_id").cast("string") == _entry["vehicle_id"])
             & (F.col("direction_id").cast("string") == _entry["direction_id"])
-            & (F.col("route_id").cast("string") == "")
-            & (F.col("start_time").cast("string") == "")
-            & (F.col("_service_date_raw").cast("string") == "")
+            & (F.col("route_id").cast("string") == _entry["route_id"])
+            & (F.col("start_time").cast("string") == _entry["start_time"])
+            & (F.col("_service_date_raw").cast("string") == _entry["service_date_raw"])
             & F.col("service_date").isNull()
             & F.concat_ws("|", F.col("stop_sequence").cast("string"), F.col("stop_id").cast("string")).isin(_ids))
     return F.coalesce(_reviewed_expr, F.lit(False))
+
+
+def validate_reviewed_snapshot_slice(keys, registry):
+    """Accept zero or the exact complete group per snapshot, never a partial/foreign group.
+
+    This is independent of full/incremental mode: windows can contain any subset of whole
+    registered snapshots. Identity/profile selection remains the responsibility of the exact
+    predicate above; malformed unreviewed rows remain subject to the unchanged quality gate.
+    """
+    validate_reviewed_service_date_registry(registry)
+    actual = [tuple(key) for key in keys]
+    if len(actual) != len(set(actual)):
+        raise ValueError("duplicate reviewed quarantine identity; write blocked")
+    expected = {str(ts): set(reviewed_exception_keys(ts, entry))
+                for ts, entry in registry.items()}
+    for key in actual:
+        if len(key) != 5 or key[0] not in expected or key not in expected[key[0]]:
+            raise ValueError("unreviewed quarantine identity; write blocked")
+    for ts, complete in expected.items():
+        present = {key for key in actual if key[0] == ts}
+        if present and present != complete:
+            raise ValueError("partial reviewed snapshot; write blocked")
 
 
 def validate_service_date_conservation(total, silver_rows, reviewed_rows, invalid_rows):
@@ -749,11 +919,10 @@ _q = _quarantine_all.agg(F.count("*").alias("n"),
 quarantine_count, reviewed_count = int(_q["n"]), int(_q["reviewed"])
 quarantine_df = _quarantine_all.drop("_service_date_repaired", "_reviewed_exception")
 _registry_rows = sum(e["n"] for e in REVIEWED_SERVICE_DATE_EXCEPTIONS.values())
-if reviewed_count > _registry_rows:
-    raise ValueError("quarantine larger than reviewed registry; write blocked")
-if RUN_MODE != "full" and reviewed_count not in (0, _registry_rows):
-    # The registry is a single snapshot: a window holds all of it or none of it.
-    raise ValueError("incremental: partial reviewed slice; run the explicit full rebuild")
+quarantine_keys = reviewed_keys_of(_quarantine_all, _registry_rows + 1)
+if len(quarantine_keys) != reviewed_count:
+    raise ValueError("quarantine key count mismatch; write blocked")
+validate_reviewed_snapshot_slice(quarantine_keys, REVIEWED_SERVICE_DATE_EXCEPTIONS)
 if quarantine_count != reviewed_count + date_metrics["invalid"]:
     raise ValueError("quarantine ledger count mismatch; write blocked")
 trip_updates_silver = trip_updates_silver.filter(F.col("service_date").isNotNull()).drop(
@@ -770,9 +939,6 @@ service_date_quality.update(
     cumulative_invalid_rows=gate_counts["invalid"],
     valid_rows=silver_filtered_count - date_metrics["repaired"],
 )
-quarantine_keys = reviewed_keys_of(_quarantine_all, _registry_rows + 1)
-if len(quarantine_keys) != reviewed_count:
-    raise ValueError("quarantine key count mismatch; write blocked")
 print({"service_date_quality": service_date_quality})
 print({"quarantine_rows": quarantine_count, "reviewed_rows": reviewed_count,
        "unreviewed_invalid_dropped": date_metrics["invalid"],
