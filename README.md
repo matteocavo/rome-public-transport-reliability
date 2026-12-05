@@ -1,5 +1,20 @@
 # Rome Public Transport Reliability & Delay Prediction
 
+> **English summary.** An independent, open-source portfolio project that analyses the
+> reliability of Rome's public transport on Databricks. A scheduled job ingests the official
+> GTFS-Realtime feeds of Roma Servizi per la Mobilità (Trip Updates, Vehicle Positions,
+> Service Alerts) every 10 minutes into Delta tables and joins them with the GTFS Schedule.
+> The pipeline includes a causal as-of join between vehicle positions and timetables, a
+> labelled dataset of 9,975,703 observations over 8 service dates, a historical next-stop
+> delay model evaluated once on a frozen test set, and a Gold layer for BI. The interactive
+> Databricks dashboard requires login; dated PDF and PNG exports are in
+> [`dashboard/databricks/`](dashboard/databricks/README.md). Predictions are historical batch
+> outputs, not a live API, and this is not an official Roma Capitale service.
+>
+> **Article:** [Excluding, not guessing: handling one empty GTFS-Realtime start_date in a Databricks pipeline](https://dev.to/matteocavo/excluding-not-guessing-handling-one-empty-gtfs-realtime-startdate-in-a-databricks-pipeline-17fk)
+> (DEV, December 2026), based on [`docs/SERVICE_DATE_QUALITY.md`](docs/SERVICE_DATE_QUALITY.md).
+> The rest of this README is in Italian.
+
 Lakehouse Databricks per analizzare l'affidabilità del trasporto pubblico di Roma a partire
 dai feed ufficiali GTFS e GTFS-Realtime: ingestion verificabile, feature engineering
 temporale, modellazione storica dei ritardi e output BI documentati.
