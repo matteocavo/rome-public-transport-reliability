@@ -4,6 +4,20 @@ Lakehouse Databricks per analizzare l'affidabilità del trasporto pubblico di Ro
 dai feed ufficiali GTFS e GTFS-Realtime: ingestion verificabile, feature engineering
 temporale, modellazione storica dei ritardi e output BI documentati.
 
+## Pubblicazione su dati.gov.it
+
+Rome Public Transport Reliability è presente nella vetrina dei casi di riutilizzo degli open data
+del portale nazionale dati.gov.it, gestito dall'Agenzia per l'Italia Digitale (AgID).
+
+- Tipologia: Visualizzazione
+- Tema: Trasporti
+- Fonte dati: Roma Servizi per la Mobilità
+- Progetto indipendente e open source
+
+[Consulta la scheda pubblicata su dati.gov.it](https://www.dati.gov.it/node/542)
+
+Il progetto è indipendente e la presenza nella vetrina non implica un'affiliazione istituzionale.
+
 **Aggiornamento operativo — 4 dicembre 2026:** catena ibrida `06a → 06 → 07 → 08 → 13`
 con task finale `14` che attiva il workflow GitHub Persist del repository RMI dopo il SUCCESS
 Gold. Il cron GitHub di Persist è rimosso; la cadenza Databricks resta ogni 3 ore.
