@@ -58,8 +58,12 @@ dichiarazione sulla freschezza dei dati in un momento successivo.
 - **Ottimizzazioni notebook:** l'esecuzione incrementale di 06/07 con preflight ibrido è
   implementata e validata in produzione (run del 27–28 novembre). Il pruning per chiave delle
   finestre storiche dello scoring (E1/O1, notebook `08_common_feature_preparation`) è mergiato
-  con test di equivalenza offline; parità numerica e guadagno di durata su dati reali non sono
-  documentati in questo repository.
+  ma **non distribuito**. Il benchmark su dati reali è documentato nella
+  [issue RPT #38](https://github.com/matteocavo/rome-public-transport-reliability/issues/38):
+  equivalenza Spark PASS su Silver `VERSION AS OF 277`, feed 1796084984 (3.911/3.911 righe,
+  zero row group discordanti, contratto delle 47 feature invariato); benchmark ABBA
+  393,76 s → 281,05 s (−28,6%). Limiti: due esecuzioni per percorso su un solo feed, rumore
+  di cache non controllato, nessuna validazione produttiva.
 - **ML:** modelli, metriche e replay Spark restano **storici**. Il modello operativo
   scikit-learn è in RMI, con valutazione e limiti propri.
 - **Power BI:** non completato. Lo stato documentato su main è *pianificato*
@@ -436,7 +440,7 @@ Questo repository mantiene ingestion, lakehouse, contratti, analytics, Gold e me
 - monitoraggio ordinario del Job downstream: sostenibilità Free, freshness, deletion vector e OPTIMIZE esterni;
 - gestione delle sorgenti di scoring stale dopo feed notturni vuoti ([issue RMI #93](https://github.com/matteocavo/rome-mobility-intelligence/issues/93)), fino alla validazione in produzione;
 - rotazione del PAT dedicato al dispatch Persist prima della scadenza;
-- validazione su dati reali (parità numerica e durata) del pruning E1/O1, previa autorizzazione;
+- decisione di deployment e validazione produttiva del pruning E1/O1, il cui benchmark su dati reali è già completato ([issue RPT #38](https://github.com/matteocavo/rome-public-transport-reliability/issues/38)), previa autorizzazione;
 - attivazione della distribuzione Gold Snapshot, oggi preparata ma non attiva;
 - completamento del livello Power BI separato;
 - mantenimento degli export della dashboard allineati ai successivi rilasci.

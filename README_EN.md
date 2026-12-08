@@ -57,9 +57,13 @@ and makes no claim about data freshness at any later point in time.
   ([service dates](docs/SERVICE_DATE_QUALITY.md) · [Silver 06 recovery](docs/SILVER_06_RECOVERY.md)).
 - **Notebook optimisations:** incremental execution of 06/07 with the hybrid preflight is
   implemented and validated in production (runs of 27–28 November). Key-based pruning of the
-  scoring history windows (E1/O1, notebook `08_common_feature_preparation`) is merged with an
-  offline equivalence test; numerical parity and runtime gains on real data are not documented
-  in this repository.
+  scoring history windows (E1/O1, notebook `08_common_feature_preparation`) is merged but
+  **not deployed**. The real-data benchmark is documented in
+  [RPT issue #38](https://github.com/matteocavo/rome-public-transport-reliability/issues/38):
+  Spark equivalence PASS on Silver `VERSION AS OF 277`, feed 1796084984 (3,911/3,911 rows,
+  zero mismatching row groups, 47-feature contract unchanged); ABBA benchmark
+  393.76 s → 281.05 s (−28.6%). Limitations: two runs per path on a single feed, uncontrolled
+  cache noise, no production validation.
 - **ML:** Spark models, metrics and replay remain **historical**. The operational
   scikit-learn model lives in RMI, with its own evaluation and limitations.
 - **Power BI:** not completed. The status documented on main is *planned*
@@ -438,7 +442,7 @@ This repository keeps ingestion, the lakehouse, contracts, analytics, Gold and f
 - routine monitoring of the downstream Job: Free sustainability, freshness, deletion vectors and external OPTIMIZE operations;
 - handling of stale scoring sources after empty overnight feeds ([RMI issue #93](https://github.com/matteocavo/rome-mobility-intelligence/issues/93)), until validated in production;
 - rotation of the PAT dedicated to the Persist dispatch before it expires;
-- validation of E1/O1 pruning on real data (numerical parity and runtime), subject to authorisation;
+- deployment decision and production validation of E1/O1 pruning, whose real-data benchmark is already complete ([RPT issue #38](https://github.com/matteocavo/rome-public-transport-reliability/issues/38)), subject to authorisation;
 - activation of the Gold Snapshot distribution, currently prepared but not active;
 - completion of the separate Power BI layer;
 - keeping the dashboard exports aligned with subsequent dashboard releases.
