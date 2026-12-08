@@ -11,6 +11,7 @@
 # COMMAND ----------
 
 from datetime import datetime, timezone
+import json
 import uuid
 
 spark.conf.set("spark.sql.session.timeZone", "Europe/Rome")
@@ -61,3 +62,104 @@ saved = spark.table(OUTPUT_TABLE)
 validate_scoring_rows(saved)
 if saved.count() != row_count:
     raise ValueError("Scoring staging read-back row count mismatch")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Persist admission contract (RMI #93). Published as a task value of this job run only after the
+# MAGIC original validations above passed, and only if the Delta version it describes holds exactly the
+# MAGIC selected feed, batch and row count. Isolated: a failure here prints a fixed diagnostic, publishes
+# MAGIC nothing and does not fail this task, so Gold still refreshes; task 14 then fails closed.
+# MAGIC An `{"status": "unpublished"}` marker is written first and replaced by the contract only after
+# MAGIC every check, so a failed attempt never leaves an earlier contract readable by task 14.
+
+# COMMAND ----------
+
+PERSIST_SOURCE_KEY = "persist_source_v1"
+
+
+def build_persist_source_contract(selected_feed_timestamp, scoring_batch_id, source_silver_version,
+                                  output_table_version, rows, prepared_at_epoch):
+    """Fixed-schema, value-checked contract describing the snapshot that the backend will read."""
+    for name, value in (("selected_feed_timestamp", selected_feed_timestamp),
+                        ("source_silver_version", source_silver_version),
+                        ("output_table_version", output_table_version), ("rows", rows),
+                        ("prepared_at_epoch", prepared_at_epoch)):
+        if type(value) is not int or value < 0:
+            raise ValueError(f"Invalid persist source contract field: {name}")
+    if rows == 0:
+        raise ValueError("Invalid persist source contract field: rows")
+    if selected_feed_timestamp > prepared_at_epoch:
+        raise ValueError("Selected feed is after preparation time")
+    if str(uuid.UUID(str(scoring_batch_id))) != str(scoring_batch_id):
+        raise ValueError("Invalid persist source contract field: scoring_batch_id")
+    return {"schema_version": 1, "selected_feed_timestamp": selected_feed_timestamp,
+            "scoring_batch_id": str(scoring_batch_id), "source_silver_version": source_silver_version,
+            "output_table_version": output_table_version, "rows": rows,
+            "prepared_at_epoch": prepared_at_epoch}
+
+
+PERSIST_SOURCE_STAGES = ("marker", "output_version", "version_coherence", "contract",
+                         "latest_version_recheck", "publish")
+# Written first in every attempt, so a failed attempt leaves this marker (task 14 refuses it) instead
+# of a contract from an earlier attempt of the same run. Repair semantics of task values are not
+# documented by Databricks; if this write itself fails, that residual risk is not removed.
+UNPUBLISHED_MARKER = {"status": "unpublished"}
+
+
+def publish_persist_source(latest_version, stats_at_version, set_task_value, *, selected_feed_timestamp,
+                           scoring_batch_id, source_silver_version, row_count, prepared_at_epoch):
+    """Publish the contract after the validated write. Never raises: a failure only means no contract,
+    so this staging refresh and Gold continue while task 14 fails closed (no metadata, no dispatch)."""
+    stage = "marker"
+    try:
+        set_task_value(json.dumps(UNPUBLISHED_MARKER, sort_keys=True))
+    except Exception as error:  # stop: nothing else is published in this attempt
+        return {"persist_source_published": False, "stage": stage,
+                "error_type": type(error).__name__, "marker_written": False}
+    stage = "output_version"
+    try:
+        version = latest_version()
+        if type(version) is not int or version < 0:
+            raise ValueError("Invalid output table version")
+        stage = "version_coherence"
+        stats = stats_at_version(version)
+        if (stats["min_feed"] != selected_feed_timestamp or stats["max_feed"] != selected_feed_timestamp
+                or stats["batches"] != 1 or stats["batch"] != scoring_batch_id
+                or stats["rows"] != row_count):
+            raise ValueError("Output table version does not hold the selected feed and batch")
+        stage = "contract"
+        contract = build_persist_source_contract(selected_feed_timestamp, scoring_batch_id,
+                                                 source_silver_version, version, row_count,
+                                                 prepared_at_epoch)
+        stage = "latest_version_recheck"
+        if latest_version() != version:
+            raise ValueError("Output table changed after the validated write")
+        stage = "publish"
+        set_task_value(json.dumps(contract, sort_keys=True))
+        return {"persist_source_published": True, "contract": contract}
+    except Exception as error:  # fixed stage + class name only; never the message or values
+        return {"persist_source_published": False, "stage": stage,
+                "error_type": type(error).__name__, "marker_written": True}
+
+
+def _output_latest_version():
+    return int(spark.sql(f"DESCRIBE HISTORY {OUTPUT_TABLE} LIMIT 1").select("version").first()[0])
+
+
+def _output_stats(version):
+    row = (spark.read.option("versionAsOf", version).table(OUTPUT_TABLE)
+           .agg(F.min("feed_timestamp").alias("min_feed"), F.max("feed_timestamp").alias("max_feed"),
+                F.countDistinct("feature_preparation_batch_id").alias("batches"),
+                F.max("feature_preparation_batch_id").alias("batch"), F.count(F.lit(1)).alias("rows"))
+           .first())
+    return row.asDict()
+
+
+persist_source_result = publish_persist_source(
+    _output_latest_version, _output_stats,
+    lambda value: dbutils.jobs.taskValues.set(key=PERSIST_SOURCE_KEY, value=value),
+    selected_feed_timestamp=int(selected_feed), scoring_batch_id=batch_id,
+    source_silver_version=SOURCE_VERSION, row_count=row_count,
+    prepared_at_epoch=int(prepared_at.timestamp()))
+print(json.dumps(persist_source_result, sort_keys=True))
