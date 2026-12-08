@@ -70,7 +70,8 @@ if saved.count() != row_count:
 # MAGIC original validations above passed, and only if the Delta version it describes holds exactly the
 # MAGIC selected feed, batch and row count. Isolated: a failure here prints a fixed diagnostic, publishes
 # MAGIC nothing and does not fail this task, so Gold still refreshes; task 14 then fails closed.
-# MAGIC Task values are scoped to the job run, so no earlier contract can be read in its place.
+# MAGIC An `{"status": "unpublished"}` marker is written first and replaced by the contract only after
+# MAGIC every check, so a failed attempt never leaves an earlier contract readable by task 14.
 
 # COMMAND ----------
 
@@ -98,15 +99,25 @@ def build_persist_source_contract(selected_feed_timestamp, scoring_batch_id, sou
             "prepared_at_epoch": prepared_at_epoch}
 
 
-PERSIST_SOURCE_STAGES = ("output_version", "version_coherence", "contract", "latest_version_recheck",
-                         "publish")
+PERSIST_SOURCE_STAGES = ("marker", "output_version", "version_coherence", "contract",
+                         "latest_version_recheck", "publish")
+# Written first in every attempt, so a failed attempt leaves this marker (task 14 refuses it) instead
+# of a contract from an earlier attempt of the same run. Repair semantics of task values are not
+# documented by Databricks; if this write itself fails, that residual risk is not removed.
+UNPUBLISHED_MARKER = {"status": "unpublished"}
 
 
 def publish_persist_source(latest_version, stats_at_version, set_task_value, *, selected_feed_timestamp,
                            scoring_batch_id, source_silver_version, row_count, prepared_at_epoch):
     """Publish the contract after the validated write. Never raises: a failure only means no contract,
     so this staging refresh and Gold continue while task 14 fails closed (no metadata, no dispatch)."""
-    stage = PERSIST_SOURCE_STAGES[0]
+    stage = "marker"
+    try:
+        set_task_value(json.dumps(UNPUBLISHED_MARKER, sort_keys=True))
+    except Exception as error:  # stop: nothing else is published in this attempt
+        return {"persist_source_published": False, "stage": stage,
+                "error_type": type(error).__name__, "marker_written": False}
+    stage = "output_version"
     try:
         version = latest_version()
         if type(version) is not int or version < 0:
@@ -129,7 +140,7 @@ def publish_persist_source(latest_version, stats_at_version, set_task_value, *, 
         return {"persist_source_published": True, "contract": contract}
     except Exception as error:  # fixed stage + class name only; never the message or values
         return {"persist_source_published": False, "stage": stage,
-                "error_type": type(error).__name__}
+                "error_type": type(error).__name__, "marker_written": True}
 
 
 def _output_latest_version():

@@ -297,3 +297,10 @@ The publication is isolated: any failure prints `{"persist_source_published": fa
 "error_type": ...}` (fixed stage, exception class only), publishes nothing and does not fail this
 task, so staging and the Gold refresh keep running; task 14 then fails closed. No freshness gate is
 added here.
+
+In every attempt the publication first writes `{"status": "unpublished"}` and replaces it with the
+contract only after all checks, so a failed attempt leaves the marker (refused by task 14 as
+`unpublished_source_metadata`) rather than an earlier contract of the same run. If the marker write
+itself fails, publication stops with `stage: marker` and `marker_written: false`; that residual
+risk is not removed, which is why manual repairs of the job are not authorized during the #93
+validation. Task 08 duration baseline: median 450 s, max 491 s over 32 cycles, timeout 720 s.
