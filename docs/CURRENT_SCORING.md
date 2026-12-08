@@ -319,3 +319,16 @@ Retries. The job sets no `max_retries`, but it runs on serverless compute with a
 ran twice (attempt 0 and 1) within run 972758723083796. Manual repairs of the job are not
 authorized during the #93 validation. Task 08 duration baseline: median 450 s, max 491 s over 32
 cycles, timeout 720 s; 600 s is an operational attention level, not a gate.
+
+## Pruning per chiave E1/O1 (RPT #38)
+
+Il pruning per chiave delle finestre storiche dello scoring (E1/O1, notebook
+`08_common_feature_preparation`) è mergiato ma **non distribuito**. Benchmark su dati reali,
+documentato nella [issue RPT #38](https://github.com/matteocavo/rome-public-transport-reliability/issues/38):
+
+- equivalenza Spark PASS su Silver `VERSION AS OF 277`, feed 1796084984: 3.911/3.911 righe, zero
+  row group discordanti, contratto delle 47 feature invariato;
+- benchmark ABBA: 393,76 s → 281,05 s (−28,6%).
+
+Limiti: due esecuzioni per percorso su un solo feed, rumore di cache non controllato, nessuna
+validazione produttiva. Il deployment richiede una decisione e un'autorizzazione separate.

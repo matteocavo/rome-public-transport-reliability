@@ -166,3 +166,15 @@ Ogni nuovo timestamp feed era più recente di quello della run manuale. Nelle nu
 **Stato runtime dopo attivazione del 26 ottobre 2026:** Job downstream `1084265487272426` **ACTIVE**, trigger periodico ogni **2 ore**, 06 → 07 → input scoring 08 → Gold operativo 13. Una run automatica e una run manuale equivalente verificate. Ultimo batch validato: feed **1793015012 / 2026-10-26T12:43:32+01:00**, Silver osservazioni v13, enrichment v13 (57,493,151 righe), scoring v9 (23,039 righe). Gold refresh **2026-10-26T12:43:28.368Z**, qualità PASSED e dashboard_ready YES. La quota Free residua non è verificabile; sostenibilità di lungo periodo e SLA non dimostrati. Ingestion 05 ogni 10 minuti invariata; prediction e metriche ML restano storiche. [Evidenze e limiti](DOWNSTREAM_RUNTIME_ROLLOUT.md).
 
 Il Job ingestion 05 (`195066091322974`) conserva esattamente impostazioni e trigger precedenti. Il downstream legge versioni fissate e usa max_concurrent_runs=1, coda abilitata e nessun retry Jobs automatico. Il trigger Simple/periodic non espone timezone: Europe/Rome è il fuso di visualizzazione del report, non una proprietà cron inventata. Nessun task training o model scoring è stato aggiunto.
+
+## Frequenza di ingestion
+
+Il Job ingestion 05 (`195066091322974`) è stato attivato con trigger periodico di **10 minuti**,
+valore riportato nelle sezioni datate di questo documento. Il pilota di sostenibilità preparato
+l'8 novembre 2026 nel repository RMI
+([`docs/SUSTAINABILITY_PILOT.md`](https://github.com/matteocavo/rome-mobility-intelligence/blob/main/docs/SUSTAINABILITY_PILOT.md))
+ha approvato il passaggio a **20 minuti**, e l'ultima osservazione documentata della
+configurazione, a fine novembre 2026 in [SILVER_06_RECOVERY.md](SILVER_06_RECOVERY.md), registra
+il Job ogni 20 minuti. La lettura della configurazione tramite Jobs API (sola lettura) dell'8
+dicembre 2026 conferma un trigger periodico di 20 minuti. È la configurazione pianificata, non una
+garanzia di continuità delle esecuzioni.

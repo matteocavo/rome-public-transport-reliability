@@ -2,7 +2,7 @@
 
 Versione Power BI destinata alla presentazione pubblica del progetto Rome Public Transport Reliability & Delay Prediction.
 
-**Stato:** pianificata.
+**Stato:** in sviluppo in locale; nessuna versione pubblicata nel repository o online.
 
 Power BI rimane una presentazione separata dall'app React/FastAPI; non sostituisce il
 backend operativo. Consumerà Gold curato con date di sorgente e provenienza esplicite.
