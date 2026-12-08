@@ -289,18 +289,33 @@ Valori grezzi preservati, nessuna nuova imputazione; tutti i NaN/infiniti numeri
 
 After the original overwrite and read-back validations, notebook 08 publishes task value
 `persist_source_v1` (`schema_version`, `selected_feed_timestamp`, `scoring_batch_id`,
-`source_silver_version`, `output_table_version`, `rows`, `prepared_at_epoch`), only if the named
-Delta version holds exactly the selected feed, batch and row count and is still the latest version.
-RMI task 14 reads it from the same job run to decide whether to dispatch Persist.
+`source_silver_version`, `output_table_version`, `rows`, `prepared_at_epoch`). RMI task 14 reads it
+from the same job run to decide whether to dispatch Persist.
+
+Version check. One bounded `DESCRIBE HISTORY` read (newest `MAX_COMMITS_AFTER_WRITE + 1` = 11
+commits) identifies the version of this write (`CREATE OR REPLACE TABLE AS SELECT`); every later
+commit must be `OPTIMIZE`, which only rewrites files and preserves the logical content. That
+version must hold exactly the selected feed, batch and row count. A second, single history read
+right before publishing must still show the same write followed only by `OPTIMIZE` commits. Gaps,
+an incomplete window, unknown or data-changing operations, or a newer write (even if followed by
+`OPTIMIZE`) fail closed. `output_table_version` is the Delta version of the validated write;
+compaction commits may follow it. Background: on 2026-12-08 (run 972758723083796) automatic
+compaction committed `OPTIMIZE` between the validation and the previous "still the latest version"
+check, which rejected a fresh source (feed age 453 s) and blocked that cycle's Persist.
 
 The publication is isolated: any failure prints `{"persist_source_published": false, "stage": ...,
-"error_type": ...}` (fixed stage, exception class only), publishes nothing and does not fail this
-task, so staging and the Gold refresh keep running; task 14 then fails closed. No freshness gate is
-added here.
+"error_type": ..., "marker_written": ...}` (fixed stage, exception class only), publishes nothing
+and does not fail this task, so staging and the Gold refresh keep running; task 14 then fails
+closed. No freshness gate is added here.
 
 In every attempt the publication first writes `{"status": "unpublished"}` and replaces it with the
 contract only after all checks, so a failed attempt leaves the marker (refused by task 14 as
 `unpublished_source_metadata`) rather than an earlier contract of the same run. If the marker write
 itself fails, publication stops with `stage: marker` and `marker_written: false`; that residual
-risk is not removed, which is why manual repairs of the job are not authorized during the #93
-validation. Task 08 duration baseline: median 450 s, max 491 s over 32 cycles, timeout 720 s.
+risk is not removed.
+
+Retries. The job sets no `max_retries`, but it runs on serverless compute with auto-optimization
+(`disable_auto_optimization` unset), which retries failed tasks automatically: on 2026-12-08 task 14
+ran twice (attempt 0 and 1) within run 972758723083796. Manual repairs of the job are not
+authorized during the #93 validation. Task 08 duration baseline: median 450 s, max 491 s over 32
+cycles, timeout 720 s; 600 s is an operational attention level, not a gate.
