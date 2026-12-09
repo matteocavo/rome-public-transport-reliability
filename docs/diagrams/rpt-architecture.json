@@ -1,0 +1,287 @@
+{
+  "name": "rpt-architecture",
+  "size": [
+    640,
+    306
+  ],
+  "title": {
+    "it": "Architettura RPT (sintesi)",
+    "en": "RPT architecture (overview)"
+  },
+  "desc": {
+    "it": "GTFS Static e Realtime alimentano il lakehouse Databricks Bronze, Silver e Gold. Silver alimenta il ML storico Spark ML e MLflow, collegato a Gold come riferimento storico. Gold alimenta la dashboard Databricks; Power BI è in sviluppo. Verso RMI: input di scoring letto con SQL read-only e task 14 che avvia il workflow Persist tramite workflow_dispatch, senza trasferire dati.",
+    "en": "GTFS Static and Realtime feed the Databricks lakehouse Bronze, Silver and Gold. Silver feeds historical Spark ML and MLflow, linked to Gold as a historical reference. Gold feeds the Databricks dashboard; Power BI is in development. Towards RMI: scoring input read through read-only SQL, and task 14 starting the Persist workflow through workflow_dispatch, without transferring data."
+  },
+  "panels": [
+    {
+      "box": [
+        116,
+        28,
+        342,
+        196
+      ],
+      "label": "Databricks lakehouse"
+    }
+  ],
+  "nodes": [
+    {
+      "box": [
+        12,
+        70,
+        90,
+        60
+      ],
+      "title": "GTFS",
+      "sub": [
+        "Static",
+        "Realtime"
+      ]
+    },
+    {
+      "box": [
+        128,
+        70,
+        94,
+        60
+      ],
+      "title": "Bronze",
+      "sub": [
+        "ingestion"
+      ]
+    },
+    {
+      "box": [
+        240,
+        70,
+        94,
+        60
+      ],
+      "title": "Silver",
+      "sub": [
+        "DQ · feature"
+      ]
+    },
+    {
+      "box": [
+        352,
+        70,
+        94,
+        60
+      ],
+      "title": "Gold",
+      "sub": [
+        {
+          "it": "analitico",
+          "en": "analytics"
+        }
+      ]
+    },
+    {
+      "box": [
+        262,
+        160,
+        158,
+        50
+      ],
+      "title": {
+        "it": "ML storico",
+        "en": "Historical ML"
+      },
+      "sub": [
+        "Spark ML · MLflow"
+      ]
+    },
+    {
+      "box": [
+        476,
+        46,
+        152,
+        86
+      ],
+      "title": "BI",
+      "sub": [
+        {
+          "it": "Dashboard Databricks",
+          "en": "Databricks dashboard"
+        },
+        "Power BI",
+        {
+          "it": "in sviluppo",
+          "en": "in development"
+        }
+      ]
+    },
+    {
+      "box": [
+        476,
+        190,
+        152,
+        66
+      ],
+      "title": "RMI",
+      "sub": [
+        "FastAPI",
+        "scikit-learn"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "pts": [
+        [
+          102,
+          100
+        ],
+        [
+          127,
+          100
+        ]
+      ]
+    },
+    {
+      "pts": [
+        [
+          222,
+          100
+        ],
+        [
+          239,
+          100
+        ]
+      ]
+    },
+    {
+      "pts": [
+        [
+          334,
+          100
+        ],
+        [
+          351,
+          100
+        ]
+      ]
+    },
+    {
+      "pts": [
+        [
+          446,
+          100
+        ],
+        [
+          475,
+          100
+        ]
+      ]
+    },
+    {
+      "pts": [
+        [
+          300,
+          130
+        ],
+        [
+          300,
+          159
+        ]
+      ]
+    },
+    {
+      "pts": [
+        [
+          400,
+          160
+        ],
+        [
+          400,
+          131
+        ]
+      ],
+      "dashed": true
+    },
+    {
+      "pts": [
+        [
+          252,
+          130
+        ],
+        [
+          252,
+          240
+        ],
+        [
+          475,
+          240
+        ]
+      ]
+    },
+    {
+      "pts": [
+        [
+          436,
+          130
+        ],
+        [
+          436,
+          206
+        ],
+        [
+          475,
+          206
+        ]
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "n": "1",
+      "at": [
+        360,
+        240
+      ]
+    },
+    {
+      "n": "2",
+      "at": [
+        436,
+        172
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "text": "replay",
+      "at": [
+        394,
+        150
+      ],
+      "anchor": "end"
+    }
+  ],
+  "legend_at": [
+    12,
+    292
+  ],
+  "legend": [
+    {
+      "n": "1",
+      "text": {
+        "it": "input scoring · SQL read-only",
+        "en": "scoring input · read-only SQL"
+      }
+    },
+    {
+      "n": "2",
+      "text": {
+        "it": "task 14 · workflow_dispatch, solo avvio",
+        "en": "task 14 · workflow_dispatch, trigger only"
+      }
+    },
+    {
+      "text": {
+        "it": "storico",
+        "en": "historical"
+      }
+    }
+  ]
+}
