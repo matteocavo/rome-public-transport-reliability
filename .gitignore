@@ -57,14 +57,56 @@ temp/
 *.bak
 *~
 
-# Power BI binary exports and local state
+# Power BI sources are private (issue #39).
+# Publishable only after explicit approval: PDF exports, screenshots, themes,
+# public documentation and selected DAX/Power Query extracts.
+# .gitignore does not untrack files already in the index and does not stop
+# `git add -f`: review every Power BI change before staging.
+
+# Power BI project files, binaries and templates (anywhere in the repository)
+*.pbip
 *.pbix
 *.pbit
-# PBIP/PBIR, semantic model definitions, screenshots and documentation remain versionable.
-**/.pbi/localSettings.json
-**/.pbi/cache.abf
+*.pbids
+*.pbir
+*.pbism
+*.abf
 
-# Dashboard JSON exports, PDFs and portfolio images are intentionally not ignored.
+# Semantic model definitions anywhere, including TMDL outside model folders
+*.tmdl
+*.bim
+
+# Full report and semantic model definitions (PBIP/PBIR/TMDL folders)
+**/*.Report/
+**/*.SemanticModel/
+**/*.Dataset/
+
+# Power BI Desktop local state, cache, recovery and unapplied changes
+**/.pbi/
+**/AutoRecovery/
+*.autorecover
+**/unappliedChanges.json
+
+# Local Power BI backups anywhere
+**/backups_local/
+
+# dashboard/powerbi: private by default, only the allowlisted paths can be
+# published. project/, poc_bilingual/, generator/, tests/ (reconciliation
+# results), report/ and internal docs stay local.
+/dashboard/powerbi/*
+!/dashboard/powerbi/README.md
+!/dashboard/powerbi/README_EN.md
+!/dashboard/powerbi/pdf/
+!/dashboard/powerbi/screenshots/
+!/dashboard/powerbi/theme/
+!/dashboard/powerbi/dax/
+!/dashboard/powerbi/powerquery/
+# Only docs/public/ is publishable; the rest of docs/ is internal
+!/dashboard/powerbi/docs/
+/dashboard/powerbi/docs/*
+!/dashboard/powerbi/docs/public/
+
+# Databricks dashboard JSON exports, PDFs and portfolio images are intentionally not ignored.
 
 
 # Security: local credentials, runtime exports, models and logs
