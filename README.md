@@ -63,47 +63,14 @@ piano iniziale.
 
 ## Architettura
 
-```mermaid
-%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 36, "padding": 6, "wrappingWidth": 150}}}%%
-flowchart TB
-    RT["GTFS-Realtime"]
-    STA["GTFS Static"]
-    BRZ[("05 ingestion<br/>Bronze + audit")]
-    STB[("01–03 Static<br/>Bronze/Silver")]
-    RT --> BRZ
-    STA --> STB
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture/rpt-architecture-it-dark.svg">
+  <img src="docs/images/architecture/rpt-architecture-it-light.svg" width="640" alt="Architettura RPT: GTFS, lakehouse Bronze/Silver/Gold, ML storico, BI e integrazione con RMI">
+</picture>
+</p>
 
-    PRE{"Job downstream<br/>06a preflight"}
-    SLV[("06 Silver<br/>quality gate")]
-    ENR["07 enrichment"]
-    FEAT[("08 feature<br/>input scoring")]
-    GOLD[("13 Gold")]
-    DISP["14 dispatch"]
-    PRE --> SLV --> ENR --> FEAT --> GOLD --> DISP
-
-    subgraph ML["ML storico · MLflow"]
-        LAB["09 etichette"]
-        TRN["10–11 training"]
-        RPL["12 replay"]
-        LAB --> TRN --> RPL
-    end
-
-    BI["Dashboard Databricks<br/>Power BI<br/>in sviluppo"]
-
-    subgraph RMI["RMI"]
-        GHA["Workflow<br/>Persist"]
-        BE["FastAPI<br/>scikit-learn"]
-        GHA -- "persist<br/>autenticato" --> BE
-    end
-
-    BRZ --> PRE
-    STB --> ENR
-    FEAT --> LAB
-    RPL -. storico .-> GOLD
-    GOLD --> BI
-    DISP -- "workflow_dispatch<br/>solo avvio" --> GHA
-    FEAT -- "input scoring<br/>SQL read-only" --> BE
-```
+Diagramma dettagliato di notebook, Job e flussi: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 GTFS Static segue un percorso separato (notebook 01–03) e arricchisce i dati realtime nel
 notebook 07; il notebook 05 acquisisce soltanto i feed GTFS-Realtime. I notebook 06a–14 compongono
