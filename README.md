@@ -13,15 +13,38 @@ temporale con controlli contro il leakage, modellazione storica dei ritardi e da
 > [Consulta la scheda](https://www.dati.gov.it/node/542). Progetto indipendente e open source:
 > la presenza nella vetrina non implica un'affiliazione istituzionale.
 
-<p align="center">
-  <img src="dashboard/databricks/screenshots/overview.png"
-       alt="Panoramica Esecutiva - Affidabilità del Trasporto Pubblico di Roma"
-       width="100%">
-  <br>
-  <em>Panoramica Esecutiva, export statico del 26 ottobre 2026.
-  <a href="dashboard/databricks/pdf/Affidabilita_Trasporto_Pubblico_Roma.pdf">PDF completo</a> ·
-  <a href="dashboard/databricks/README.md">provenienza e verifiche</a></em>
-</p>
+## Esplora il progetto
+
+- **[Apri la dashboard interattiva Power BI](https://app.powerbi.com/view?r=eyJrIjoiODEwZDc0ZjItNDExNi00MGVkLWI5NjEtZTI3YjYzMThkMDhhIiwidCI6IjgwNjZmMmRlLTgxZDctNGVjNC04Y2E5LTgzNzVjOTA4NjViNSJ9)**: report bilingue IT/EN su snapshot Gold
+  validato, consultabile senza autenticazione · [documentazione Power BI](dashboard/powerbi/README.md)
+- **Dashboard Databricks AI/BI**: [PDF completo](dashboard/databricks/pdf/Affidabilita_Trasporto_Pubblico_Roma.pdf) · [documentazione Databricks](dashboard/databricks/README.md);
+  la versione interattiva richiede autenticazione Databricks
+- **Rome Mobility Intelligence**: [applicazione pubblica](https://matteocavo.github.io/rome-mobility-intelligence/)
+  · [repository](https://github.com/matteocavo/rome-mobility-intelligence)
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="dashboard/powerbi/screenshots/p1_executive_overview_it.png"
+           alt="Panoramica esecutiva - dashboard Power BI" width="100%">
+      <br>
+      <em>Power BI · Panoramica esecutiva, snapshot Gold del 4 dicembre 2026.</em>
+      <br>
+      <a href="https://app.powerbi.com/view?r=eyJrIjoiODEwZDc0ZjItNDExNi00MGVkLWI5NjEtZTI3YjYzMThkMDhhIiwidCI6IjgwNjZmMmRlLTgxZDctNGVjNC04Y2E5LTgzNzVjOTA4NjViNSJ9">Dashboard interattiva</a> ·
+      <a href="dashboard/powerbi/README.md">documentazione</a>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="dashboard/databricks/screenshots/overview.png"
+           alt="Panoramica Esecutiva - dashboard Databricks AI/BI" width="100%">
+      <br>
+      <em>Databricks AI/BI · Panoramica Esecutiva, export statico del 26 ottobre 2026.</em>
+      <br>
+      <a href="dashboard/databricks/pdf/Affidabilita_Trasporto_Pubblico_Roma.pdf">PDF completo</a> ·
+      <a href="dashboard/databricks/README.md">documentazione</a> ·
+      versione interattiva con autenticazione Databricks
+    </td>
+  </tr>
+</table>
 
 ## Risultati principali
 
@@ -301,15 +324,9 @@ visual per grafico. Snapshot validato `e41aed67`: watermark operativo 4 dicembre
 Gold 10:51; replay predittivo Spark storico del 2 ottobre. Non è un dato in tempo reale: lo
 snapshot si aggiorna manualmente.
 
-<p align="center">
-  <img src="dashboard/powerbi/screenshots/p1_executive_overview_it.png"
-       alt="Panoramica esecutiva - dashboard Power BI"
-       width="100%">
-  <br>
-  <em>Panoramica esecutiva, snapshot Gold del 4 dicembre 2026.
-  <a href="https://app.powerbi.com/view?r=eyJrIjoiODEwZDc0ZjItNDExNi00MGVkLWI5NjEtZTI3YjYzMThkMDhhIiwidCI6IjgwNjZmMmRlLTgxZDctNGVjNC04Y2E5LTgzNzVjOTA4NjViNSJ9">Dashboard interattiva</a> ·
-  <a href="dashboard/powerbi/README.md">pagine, modello e riconciliazione</a></em>
-</p>
+[Dashboard interattiva](https://app.powerbi.com/view?r=eyJrIjoiODEwZDc0ZjItNDExNi00MGVkLWI5NjEtZTI3YjYzMThkMDhhIiwidCI6IjgwNjZmMmRlLTgxZDctNGVjNC04Y2E5LTgzNzVjOTA4NjViNSJ9) ·
+[pagine, modello e riconciliazione](dashboard/powerbi/README.md). La Panoramica esecutiva è
+mostrata in [apertura](#esplora-il-progetto).
 
 ## Documentazione
 
