@@ -13,15 +13,38 @@ engineering with leakage controls, historical delay modelling and BI dashboards 
 > [View the entry](https://www.dati.gov.it/node/542). Independent, open source project:
 > inclusion in the showcase does not imply any institutional affiliation.
 
-<p align="center">
-  <img src="dashboard/databricks/screenshots/overview.png"
-       alt="Executive Overview - Rome Public Transport Reliability"
-       width="100%">
-  <br>
-  <em>Executive Overview, static export of 26 October 2026.
-  <a href="dashboard/databricks/pdf/Affidabilita_Trasporto_Pubblico_Roma.pdf">Full PDF</a> ·
-  <a href="dashboard/databricks/README.md">provenance and checks</a></em>
-</p>
+## Explore the project
+
+- **[Open the interactive Power BI dashboard](https://app.powerbi.com/view?r=eyJrIjoiODEwZDc0ZjItNDExNi00MGVkLWI5NjEtZTI3YjYzMThkMDhhIiwidCI6IjgwNjZmMmRlLTgxZDctNGVjNC04Y2E5LTgzNzVjOTA4NjViNSJ9)**: bilingual IT/EN report on a validated Gold
+  snapshot, no sign-in required · [Power BI documentation](dashboard/powerbi/README_EN.md)
+- **Databricks AI/BI dashboard**: [full PDF](dashboard/databricks/pdf/Affidabilita_Trasporto_Pubblico_Roma.pdf) · [Databricks documentation](dashboard/databricks/README.md);
+  the interactive version requires Databricks authentication
+- **Rome Mobility Intelligence**: [public application](https://matteocavo.github.io/rome-mobility-intelligence/)
+  · [repository](https://github.com/matteocavo/rome-mobility-intelligence)
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="dashboard/powerbi/screenshots/p1_executive_overview_en.png"
+           alt="Executive Overview - Power BI dashboard" width="100%">
+      <br>
+      <em>Power BI · Executive Overview, Gold snapshot of 4 December 2026.</em>
+      <br>
+      <a href="https://app.powerbi.com/view?r=eyJrIjoiODEwZDc0ZjItNDExNi00MGVkLWI5NjEtZTI3YjYzMThkMDhhIiwidCI6IjgwNjZmMmRlLTgxZDctNGVjNC04Y2E5LTgzNzVjOTA4NjViNSJ9">Interactive dashboard</a> ·
+      <a href="dashboard/powerbi/README_EN.md">documentation</a>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="dashboard/databricks/screenshots/overview.png"
+           alt="Executive Overview - Databricks AI/BI dashboard" width="100%">
+      <br>
+      <em>Databricks AI/BI · Executive Overview, static export of 26 October 2026.</em>
+      <br>
+      <a href="dashboard/databricks/pdf/Affidabilita_Trasporto_Pubblico_Roma.pdf">Full PDF</a> ·
+      <a href="dashboard/databricks/README.md">documentation</a> ·
+      interactive version requires Databricks authentication
+    </td>
+  </tr>
+</table>
 
 ## Key results
 
@@ -299,15 +322,9 @@ measures; documented SQL/DAX reconciliation (292 checks: 290 PASS, 2 INFO, 0 FAI
 `e41aed67`: operational watermark 4 December 2026, 10:29; Gold refresh 10:51; historical Spark
 predictive replay of 2 October. It is not real-time data: the snapshot is refreshed manually.
 
-<p align="center">
-  <img src="dashboard/powerbi/screenshots/p1_executive_overview_en.png"
-       alt="Executive Overview - Power BI dashboard"
-       width="100%">
-  <br>
-  <em>Executive Overview, Gold snapshot of 4 December 2026.
-  <a href="https://app.powerbi.com/view?r=eyJrIjoiODEwZDc0ZjItNDExNi00MGVkLWI5NjEtZTI3YjYzMThkMDhhIiwidCI6IjgwNjZmMmRlLTgxZDctNGVjNC04Y2E5LTgzNzVjOTA4NjViNSJ9">Interactive dashboard</a> ·
-  <a href="dashboard/powerbi/README_EN.md">pages, model and reconciliation</a></em>
-</p>
+[Interactive dashboard](https://app.powerbi.com/view?r=eyJrIjoiODEwZDc0ZjItNDExNi00MGVkLWI5NjEtZTI3YjYzMThkMDhhIiwidCI6IjgwNjZmMmRlLTgxZDctNGVjNC04Y2E5LTgzNzVjOTA4NjViNSJ9) ·
+[pages, model and reconciliation](dashboard/powerbi/README_EN.md). The Executive Overview is
+shown [at the top](#explore-the-project).
 
 ## Documentation
 
