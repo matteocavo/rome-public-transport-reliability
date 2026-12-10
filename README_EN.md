@@ -6,7 +6,7 @@ A Databricks lakehouse that measures the reliability of Rome's public transport 
 GTFS and GTFS-Realtime feeds: verifiable ingestion, explicit Data Quality, temporal feature
 engineering with leakage controls, historical delay modelling and BI dashboards on Gold.
 
-**Stack:** Databricks · Apache Spark / PySpark · Delta Lake · Unity Catalog · MLflow · Databricks SQL · Databricks AI/BI Dashboards · Python · SQL
+**Stack:** Databricks · Apache Spark / PySpark · Delta Lake · Unity Catalog · MLflow · Databricks SQL · Databricks AI/BI Dashboards · Power BI · DAX · Python · SQL
 
 > **Published on dati.gov.it**, in the national open data reuse showcase managed by AgID, the
 > Agency for Digital Italy: Visualisation · Transport · source Roma Servizi per la Mobilità.
@@ -84,7 +84,7 @@ Gold only. The operational runtime is scikit-learn in RMI, not Spark PipelineMod
 
 ## Project status
 
-Summary as of **8 December 2026**, based on the versioned evidence linked. It is not an SLA and
+Summary as of **10 December 2026**, based on the versioned evidence linked. It is not an SLA and
 makes no claim about data freshness at any later point in time. The frequencies shown describe
 the planned Job configuration and do not guarantee continuous execution.
 
@@ -95,14 +95,14 @@ the planned Job configuration and do not guarantee continuous execution.
 | Downstream Job `06a → 06 → 07 → 08 → 13 → 14` | Operational, scheduled every 3 hours in hybrid incremental/full mode; initial validation on 28 November, routine monitoring | [Downstream rollout](docs/DOWNSTREAM_RUNTIME_ROLLOUT.md#modalità-ibrida-incrementalfull-2728-novembre-2026) |
 | Persist dispatch to RMI (task 14) | Active since 4 December; first cycle verified, long-term reliability not demonstrated | [Configuration and limitations](docs/DOWNSTREAM_RUNTIME_ROLLOUT.md#dispatch-persist-dopo-gold-4-dicembre-2026) |
 | Silver and Data Quality hardening | Completed: service-date gate, quarantine with ledger (gate ≤ 0.001), recovery | [Service dates](docs/SERVICE_DATE_QUALITY.md) · [Silver 06](docs/SILVER_06_RECOVERY.md) |
-| Stale scoring source protection (tasks 08/14) | Under validation: task 14 rolled back after a false rejection; fix for automatic `OPTIMIZE` merged, **not deployed** | [RMI #93](https://github.com/matteocavo/rome-mobility-intelligence/issues/93) |
+| Stale scoring source protection (tasks 08/14) | Deployed on 9 December: corrected notebooks 08 and 14, including automatic `OPTIMIZE` handling; seven-night operational validation **in progress** | [RMI #93](https://github.com/matteocavo/rome-mobility-intelligence/issues/93) |
 | E1/O1 key pruning (notebook 08) | Merged, real-data benchmark −28.6%, **not deployed** | [RPT #38](https://github.com/matteocavo/rome-public-transport-reliability/issues/38) · [details](docs/CURRENT_SCORING.md#pruning-per-chiave-e1o1-rpt-38) |
 | Gold Snapshot (handled in RMI) | Prepared, **not active** | [RMI](https://github.com/matteocavo/rome-mobility-intelligence) |
-| Power BI | In local development; no version published in the repository or online | [Power BI layer](dashboard/powerbi/README.md) |
+| Power BI | Bilingual report published online on a validated Gold snapshot of 4 December 2026, refreshed manually; report sources kept private | [Interactive dashboard](https://app.powerbi.com/view?r=eyJrIjoiODEwZDc0ZjItNDExNi00MGVkLWI5NjEtZTI3YjYzMThkMDhhIiwidCI6IjgwNjZmMmRlLTgxZDctNGVjNC04Y2E5LTgzNzVjOTA4NjViNSJ9) · [Power BI layer](dashboard/powerbi/README_EN.md) |
 | Spark ML deployment | Replaced by RMI's scikit-learn runtime; kept as reference | [Model serving](docs/MODEL_SERVING.md) |
 
 Next steps, with no guaranteed dates: sustainability on the Free plan, validation of RMI #93,
-E1/O1 deployment, Gold Snapshot, Power BI publication and rotation of the dispatch PAT. The
+E1/O1 deployment, Gold Snapshot and rotation of the dispatch PAT. The
 [roadmap](docs/ROADMAP.md) keeps the original A–K plan.
 
 ## Data sources
@@ -290,6 +290,25 @@ The interactive version requires Databricks authentication; the repository conta
 The 26 October 2026 exports show operational data up to the 08:57 feed and historical Spark
 predictive pages from 2 October.
 
+### Power BI
+
+A bilingual IT/EN Power BI report of Rome Public Transport Reliability, viewable online without
+sign-in, with five pages: Executive Overview, Network Reliability, Delay Propagation, Predictive
+Monitoring, Model Performance. Import semantic model on Gold with a star schema and 303 DAX
+measures; documented SQL/DAX reconciliation (292 checks: 290 PASS, 2 INFO, 0 FAIL); field-parameter localisation with one visual per chart. Validated snapshot
+`e41aed67`: operational watermark 4 December 2026, 10:29; Gold refresh 10:51; historical Spark
+predictive replay of 2 October. It is not real-time data: the snapshot is refreshed manually.
+
+<p align="center">
+  <img src="dashboard/powerbi/screenshots/p1_executive_overview_en.png"
+       alt="Executive Overview - Power BI dashboard"
+       width="100%">
+  <br>
+  <em>Executive Overview, Gold snapshot of 4 December 2026.
+  <a href="https://app.powerbi.com/view?r=eyJrIjoiODEwZDc0ZjItNDExNi00MGVkLWI5NjEtZTI3YjYzMThkMDhhIiwidCI6IjgwNjZmMmRlLTgxZDctNGVjNC04Y2E5LTgzNzVjOTA4NjViNSJ9">Interactive dashboard</a> ·
+  <a href="dashboard/powerbi/README_EN.md">pages, model and reconciliation</a></em>
+</p>
+
 ## Documentation
 
 Linked documents are written in Italian, with some sections in English.
@@ -304,7 +323,7 @@ Linked documents are written in Italian, with some sections in English.
 | [Service dates](docs/SERVICE_DATE_QUALITY.md) · [Silver 06](docs/SILVER_06_RECOVERY.md) | Data Quality, quarantine and recovery |
 | [Model serving](docs/MODEL_SERVING.md) · [ML handoff](docs/OPERATIONAL_ML_HANDOFF.md) | Spark serving history and contract towards RMI |
 | [Security](docs/SECURITY_HARDENING.md) · [Roadmap](docs/ROADMAP.md) | Repository hardening and historical plan |
-| [Dashboard](dashboard/databricks/README.md) · [Power BI](dashboard/powerbi/README.md) | Export provenance and Power BI layer |
+| [Dashboard](dashboard/databricks/README.md) · [Power BI](dashboard/powerbi/README_EN.md) | Export provenance and Power BI layer |
 
 The code is organised in `notebooks/` (Databricks pipeline), `contracts/` (operational ML
 contract), `jobs/` (Job template), `tests/` and `scripts/` (local checks run in CI).

@@ -6,7 +6,7 @@ Lakehouse Databricks che misura l'affidabilità del trasporto pubblico di Roma d
 GTFS e GTFS-Realtime: ingestion verificabile, Data Quality esplicita, feature engineering
 temporale con controlli contro il leakage, modellazione storica dei ritardi e dashboard BI su Gold.
 
-**Stack:** Databricks · Apache Spark / PySpark · Delta Lake · Unity Catalog · MLflow · Databricks SQL · Databricks AI/BI Dashboards · Python · SQL
+**Stack:** Databricks · Apache Spark / PySpark · Delta Lake · Unity Catalog · MLflow · Databricks SQL · Databricks AI/BI Dashboards · Power BI · DAX · Python · SQL
 
 > **Pubblicato su dati.gov.it**, nella vetrina nazionale dei casi di riutilizzo degli open data
 > gestita da AgID: Visualizzazione · Trasporti · fonte Roma Servizi per la Mobilità.
@@ -84,7 +84,7 @@ PipelineModel ([ADR-001](docs/ARCHITECTURE_DECISIONS.md)).
 
 ## Stato del progetto
 
-Sintesi all'**8 dicembre 2026**, basata sulle evidenze versionate citate. Non è uno SLA né una
+Sintesi al **10 dicembre 2026**, basata sulle evidenze versionate citate. Non è uno SLA né una
 dichiarazione sulla freschezza dei dati in un momento successivo. Le frequenze indicate descrivono
 la configurazione pianificata dei Job, non garantiscono la continuità delle esecuzioni.
 
@@ -95,14 +95,14 @@ la configurazione pianificata dei Job, non garantiscono la continuità delle ese
 | Job downstream `06a → 06 → 07 → 08 → 13 → 14` | Operativo, pianificato ogni 3 ore in modalità ibrida incremental/full; validazione iniziale del 28 novembre, monitoraggio ordinario | [Rollout downstream](docs/DOWNSTREAM_RUNTIME_ROLLOUT.md#modalità-ibrida-incrementalfull-2728-novembre-2026) |
 | Dispatch Persist verso RMI (task 14) | Attivo dal 4 dicembre; primo ciclo verificato, affidabilità di lungo periodo non dimostrata | [Configurazione e limiti](docs/DOWNSTREAM_RUNTIME_ROLLOUT.md#dispatch-persist-dopo-gold-4-dicembre-2026) |
 | Hardening Silver e Data Quality | Completato: gate sulle service date, quarantena con ledger (gate ≤ 0,001), recovery | [Service date](docs/SERVICE_DATE_QUALITY.md) · [Silver 06](docs/SILVER_06_RECOVERY.md) |
-| Protezione da sorgenti di scoring stale (task 08/14) | In validazione: task 14 riportato alla versione precedente dopo un falso rifiuto; correzione per `OPTIMIZE` automatico mergiata, **non distribuita** | [RMI #93](https://github.com/matteocavo/rome-mobility-intelligence/issues/93) |
+| Protezione da sorgenti di scoring stale (task 08/14) | Distribuita il 9 dicembre: notebook 08 e 14 corretti, incluso l'`OPTIMIZE` automatico; validazione operativa di sette notti **in corso** | [RMI #93](https://github.com/matteocavo/rome-mobility-intelligence/issues/93) |
 | Pruning per chiave E1/O1 (notebook 08) | Mergiato, benchmark reale −28,6%, **non distribuito** | [RPT #38](https://github.com/matteocavo/rome-public-transport-reliability/issues/38) · [dettagli](docs/CURRENT_SCORING.md#pruning-per-chiave-e1o1-rpt-38) |
 | Gold Snapshot (gestito in RMI) | Preparato, **non attivo** | [RMI](https://github.com/matteocavo/rome-mobility-intelligence) |
-| Power BI | In sviluppo in locale; nessuna versione pubblicata nel repository o online | [Livello Power BI](dashboard/powerbi/README.md) |
+| Power BI | Report bilingue pubblicato online su snapshot Gold validato del 4 dicembre 2026, aggiornamento manuale; sorgenti del report privati | [Dashboard interattiva](https://app.powerbi.com/view?r=eyJrIjoiODEwZDc0ZjItNDExNi00MGVkLWI5NjEtZTI3YjYzMThkMDhhIiwidCI6IjgwNjZmMmRlLTgxZDctNGVjNC04Y2E5LTgzNzVjOTA4NjViNSJ9) · [Livello Power BI](dashboard/powerbi/README.md) |
 | Deployment Spark ML | Sostituito dal runtime scikit-learn di RMI; conservato come riferimento | [Model serving](docs/MODEL_SERVING.md) |
 
 Prossimi passi, senza date garantite: sostenibilità sul piano Free, validazione di RMI #93,
-deployment di E1/O1, Gold Snapshot, pubblicazione di Power BI e rotazione del PAT di dispatch. La
+deployment di E1/O1, Gold Snapshot e rotazione del PAT di dispatch. La
 [roadmap](docs/ROADMAP.md) conserva il piano originale A–K.
 
 ## Fonti dei dati
@@ -289,6 +289,27 @@ La versione interattiva richiede autenticazione Databricks; il repository contie
 l'[export JSON](dashboard/databricks/dashboard/Affidabilita_Trasporto_Pubblico_Roma.lvdash.json).
 Gli export del 26 ottobre 2026 mostrano dati operativi fino al feed delle 08:57 e pagine
 predittive Spark storiche del 2 ottobre.
+
+### Power BI
+
+Report Power BI bilingue IT/EN di Rome Public Transport Reliability, consultabile online senza
+autenticazione, con cinque pagine: Panoramica esecutiva, Affidabilità della rete, Propagazione
+dei ritardi, Monitoraggio predittivo, Prestazioni del modello. Modello semantico Import su Gold
+con schema a stella e 303 misure DAX; riconciliazione SQL/DAX documentata (292 controlli: 290 PASS,
+2 INFO, 0 FAIL); bilinguismo con field parameters, un solo
+visual per grafico. Snapshot validato `e41aed67`: watermark operativo 4 dicembre 2026, 10:29; aggiornamento
+Gold 10:51; replay predittivo Spark storico del 2 ottobre. Non è un dato in tempo reale: lo
+snapshot si aggiorna manualmente.
+
+<p align="center">
+  <img src="dashboard/powerbi/screenshots/p1_executive_overview_it.png"
+       alt="Panoramica esecutiva - dashboard Power BI"
+       width="100%">
+  <br>
+  <em>Panoramica esecutiva, snapshot Gold del 4 dicembre 2026.
+  <a href="https://app.powerbi.com/view?r=eyJrIjoiODEwZDc0ZjItNDExNi00MGVkLWI5NjEtZTI3YjYzMThkMDhhIiwidCI6IjgwNjZmMmRlLTgxZDctNGVjNC04Y2E5LTgzNzVjOTA4NjViNSJ9">Dashboard interattiva</a> ·
+  <a href="dashboard/powerbi/README.md">pagine, modello e riconciliazione</a></em>
+</p>
 
 ## Documentazione
 
