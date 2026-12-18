@@ -329,3 +329,12 @@ nell'[audit dashboard](../dashboard/databricks/README.md).
 **Stato runtime al 26 ottobre 2026:** Silver osservazioni v10, enrichment v10 (56,941,882 righe) e input scoring v5 (26,327 righe) allineati al feed **1793001463 / 2026-10-26T08:57:43+01:00**. Gold operativo validato, refresh **2026-10-26T09:27:31.249044+00:00**. Sono dati del batch validato, non una promessa di latenza live. Prediction e metriche Spark restano evidenze storiche. Job downstream separato predisposto, **PAUSED**, con proposta iniziale ogni 2 ore basata sul benchmark di circa 45 minuti; ingestion 05 invariata ogni 10 minuti. [Evidenze, limiti e orchestrazione](DOWNSTREAM_RUNTIME_ROLLOUT.md).
 
 Il nuovo percorso Gold preserva i campi storici, aggiungendo `ops_` e il controllo del rilascio validato. I KPI operativi sono stime di ritardo correnti del feed; non ridefiniscono l'evento ML futuro. I backend futuri devono leggere esplicitamente i campi e il manifest del corretto ambito, senza assumere che una data di refresh renda attuali le metriche del modello. Il training etichettato resta v12, con la copertura storica di otto date; 09-12 non sono stati rieseguiti.
+
+## Evoluzioni future fuori da questo contratto
+
+La direzione NeTEx e mobilità multimodale ([ADR-002](ARCHITECTURE_DECISIONS.md#adr-002-netex-e-mobilità-multimodale-come-evoluzione-futura))
+è registrata come evoluzione futura (Target Release `Future`) e **non modifica** questo
+handoff: contratti di training e inference, 47 feature grezze, modello, soglie, freshness e
+mappatura serving restano invariati. Dati NeTEx o di altri operatori potranno entrare in un
+contratto verso RMI solo con un nuovo contratto versionato, dopo la discovery ([#49](https://github.com/matteocavo/rome-public-transport-reliability/issues/49)) e i gate
+indicati nella [direzione strategica](MULTIMODAL_NETEX_DIRECTION.md).

@@ -38,3 +38,6 @@ National Access Point CCISS/MIT. Target Release `Future`: nessuna implementazion
 nessun impatto sulle milestone correnti né sulla release RMI v1.0.2. Principi, vincoli
 (indipendenza, licenze per analisi interna e per pubblicazione, priorità alla
 stabilizzazione) e sequenza: [direzione strategica](MULTIMODAL_NETEX_DIRECTION.md).
+Epic in Backlog, priorità P3, Target Release `Future`: [#49](https://github.com/matteocavo/rome-public-transport-reliability/issues/49) (RPT, discovery dati) e
+[rome-mobility-intelligence#108](https://github.com/matteocavo/rome-mobility-intelligence/issues/108)
+(RMI, scope del serving, bloccata da [#49](https://github.com/matteocavo/rome-public-transport-reliability/issues/49)). Decisione: [ADR-002](ARCHITECTURE_DECISIONS.md#adr-002-netex-e-mobilità-multimodale-come-evoluzione-futura).
