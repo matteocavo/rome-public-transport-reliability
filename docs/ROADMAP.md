@@ -30,3 +30,11 @@ test e notebook esistenti restano evidenze di ricerca/riferimento. Nessun compon
 del target richiede compute ML classic a pagamento.
 
 **Stato runtime dopo attivazione del 26 ottobre 2026:** Job downstream `1084265487272426` **ACTIVE**, trigger periodico ogni **2 ore**, 06 → 07 → input scoring 08 → Gold operativo 13. Una run automatica e una run manuale equivalente verificate. Ultimo batch validato: feed **1793015012 / 2026-10-26T12:43:32+01:00**, Silver osservazioni v13, enrichment v13 (57,493,151 righe), scoring v9 (23,039 righe). Gold refresh **2026-10-26T12:43:28.368Z**, qualità PASSED e dashboard_ready YES. La quota Free residua non è verificabile; sostenibilità di lungo periodo e SLA non dimostrati. Ingestion 05 ogni 10 minuti invariata; prediction e metriche ML restano storiche. [Evidenze e limiti](DOWNSTREAM_RUNTIME_ROLLOUT.md). **Aggiornamento 28 novembre 2026:** Job ora in modalità ibrida (3 ore, incremental/full automatico), validazione iniziale conclusa con GO, monitoraggio ordinario ([dettagli](DOWNSTREAM_RUNTIME_ROLLOUT.md#modalità-ibrida-incrementalfull-2728-novembre-2026)).
+
+## Direzione futura: NeTEx e mobilità multimodale
+
+Estensione possibile da Roma al Lazio e a più operatori e modalità, sui dati NeTEx del
+National Access Point CCISS/MIT. Target Release `Future`: nessuna implementazione avviata,
+nessun impatto sulle milestone correnti né sulla release RMI v1.0.2. Principi, vincoli
+(indipendenza, licenze per analisi interna e per pubblicazione, priorità alla
+stabilizzazione) e sequenza: [direzione strategica](MULTIMODAL_NETEX_DIRECTION.md).
