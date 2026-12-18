@@ -71,3 +71,43 @@ Vedi [contratti di handoff, accesso, misure e rollout](OPERATIONAL_ML_HANDOFF.md
 - [Statement Execution API](https://docs.databricks.com/api/statement-execution/v1/statement-execution): accesso SQL supportato e formati dei risultati suddivisi in chunk.
 - Le osservazioni runtime controllate sopra riportate sono state registrate il 25 ottobre
   2026; descrivono questo workspace, non un limite universale di tutti i deployment Spark ML.
+
+## ADR-002: NeTEx e mobilità multimodale come evoluzione futura
+
+**Stato: accettata il 18 dicembre 2026.** Target Release: `Future`. Nessuna implementazione
+avviata; milestone correnti e release RMI v1.0.2 invariate.
+
+### Contesto
+
+Il National Access Point del trasporto multimodale (catalogo CCISS/MIT) pubblica in NeTEx
+il trasporto pubblico programmato di più regioni e operatori, compreso il Lazio. Una
+verifica pubblica del catalogo ([dataciviclab/dataset-incubator#993](https://github.com/dataciviclab/dataset-incubator/issues/993))
+riporta licenza non dichiarata («No licence – No contract») su tutti gli asset, freschezza
+eterogenea e assenza di dati realtime nel perimetro NeTEx.
+
+### Decisione
+
+L'estensione di RPT e RMI a una rete regionale e multimodale è registrata come direzione
+futura, con due epic coordinate in Backlog e priorità P3: [#49](https://github.com/matteocavo/rome-public-transport-reliability/issues/49) (RPT, discovery dati partendo
+da Cotral) e [rome-mobility-intelligence#108](https://github.com/matteocavo/rome-mobility-intelligence/issues/108)
+(RMI, scope del serving, bloccata da [#49](https://github.com/matteocavo/rome-public-transport-reliability/issues/49)). Una milestone dedicata resta solo una
+possibilità da valutare dopo la discovery.
+
+### Vincoli
+
+- RPT e RMI restano indipendenti da DataCivicLab: nessuna dipendenza operativa da
+  repository, pacchetti, servizi o dataset esterni al progetto.
+- Nei repository pubblici si riportano solo informazioni da fonti pubbliche o autorizzate.
+- La licenza per l'analisi interna è distinta da quella per la pubblicazione di dati
+  originali o derivati; la pubblicazione richiede una licenza o autorizzazione esplicita.
+- Freschezza, copertura, mappatura degli operatori e disponibilità realtime si verificano
+  durante la discovery. Zero riferimenti non risolti non equivale a conformità completa
+  né ad affidabilità dell'asset.
+- Nessuna integrazione in produzione prima della conclusione di v1.0.2 e del consolidamento
+  di M3. Dati programmati, osservati e predetti restano distinti.
+
+### Conseguenze
+
+Nessuna modifica a pipeline, job Databricks, contratti ML o
+[handoff operativo](OPERATIONAL_ML_HANDOFF.md). Dettagli, sequenza e rischi:
+[direzione strategica](MULTIMODAL_NETEX_DIRECTION.md) e [roadmap](ROADMAP.md).
