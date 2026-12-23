@@ -60,7 +60,7 @@ class ReviewedSnapshots(unittest.TestCase):
     def test_all_combinations_of_whole_snapshots_are_valid(self):
         validate = self.s['validate_reviewed_snapshot_slice']
         snapshots = sorted(self.registry)
-        for n in range(4):
+        for n in range(len(snapshots) + 1):
             for selection in itertools.combinations(snapshots, n):
                 keys = [k for ts in selection for k in self.s['reviewed_exception_keys'](ts, self.registry[ts])]
                 with self.subTest(selection=selection):
@@ -120,6 +120,76 @@ class ReviewedSnapshots(unittest.TestCase):
         self.assertNotIn('reviewed_count not in (0, _registry_rows)', SOURCE)
         self.assertLess(SOURCE.index(call), SOURCE.index('if not ALLOW_SILVER_OVERWRITE:'))
         self.assertIn('if quarantine_count != reviewed_count + date_metrics["invalid"]:', SOURCE)
+
+
+INVENTORY_24 = json.loads((ROOT / 'tests/fixtures/silver06_reviewed_24/key_inventory.json').read_text())
+SNAPSHOT_24 = 1797472176
+SHA_24 = '62b01f2a1da81da978cdea49730073565de909d0156432443dac16628dba80fc'
+ROWS_24 = [dict(zip(FIELDS, key), route_id='314', vehicle_id='A518',
+                direction_id='1', start_time='')
+           for key in INVENTORY_24['snapshots'][str(SNAPSHOT_24)]['keys']]
+
+
+class ReviewedSnapshot1797472176(unittest.TestCase):
+    def setUp(self):
+        self.s = scope()
+        self.registry = self.s['REVIEWED_SERVICE_DATE_EXCEPTIONS']
+        self.keys = self.s['reviewed_exception_keys'](SNAPSHOT_24, self.registry[SNAPSHOT_24])
+        self.expr = self.s['reviewed_service_date_exception_expr'](self.registry)
+
+    def test_registry_matches_reviewed_evidence_exactly(self):
+        inventory = INVENTORY_24['snapshots'][str(SNAPSHOT_24)]
+        self.assertEqual((self.registry[SNAPSHOT_24]['n'], inventory['n'], len(self.keys)), (24, 24, 24))
+        self.assertEqual(self.registry[SNAPSHOT_24]['sha256'], SHA_24)
+        self.assertEqual(inventory['sha256'], SHA_24)
+        self.assertEqual(sorted(self.keys), [tuple(k) for k in inventory['keys']])
+        self.assertTrue(all(self.expr.fn(observation(r)) is True for r in ROWS_24))
+
+    def test_only_the_four_reviewed_snapshots_are_registered(self):
+        self.assertEqual(sorted(self.registry), [1794498556, 1796089770, 1796090991, SNAPSHOT_24])
+        self.assertEqual(sum(entry['n'] for entry in self.registry.values()), 170)
+
+    def test_changed_keys_count_or_fingerprint_block_the_registry(self):
+        stops = self.registry[SNAPSHOT_24]['stop_keys']
+        for changes in [dict(n=23), dict(n=25), dict(sha256='0' * 64),
+                        dict(stop_keys=stops[:-1]),
+                        dict(stop_keys=stops + [('60', 'EXTRA')]),
+                        dict(stop_keys=stops[:-1] + [('60', 'EXTRA')]),
+                        dict(stop_keys=stops + [('60', 'EXTRA')], n=25),
+                        dict(entity_id='83'), dict(trip_id='10314127')]:
+            registry = copy.deepcopy(self.registry)
+            registry[SNAPSHOT_24].update(changes)
+            with self.subTest(changes=sorted(changes)), self.assertRaises(ValueError):
+                self.s['reviewed_service_date_exception_expr'](registry)
+
+    def test_other_identities_and_profiles_stay_unreviewed(self):
+        row = observation(ROWS_24[0])
+        for field, value in [('feed_timestamp', '1797472177'), ('entity_id', '83'),
+                             ('trip_id', '10314127'), ('stop_sequence', '60'),
+                             ('stop_id', 'OTHER'), ('route_id', ''), ('vehicle_id', 'A532'),
+                             ('direction_id', '0'), ('start_time', '01:00:00'),
+                             ('_service_date_raw', None), ('_service_date_raw', ' '),
+                             ('service_date', '2026-12-17')]:
+            with self.subTest(field=field, value=value):
+                self.assertIs(self.expr.fn(dict(row, **{field: value})), False)
+        below_budget = dict(row, feed_timestamp='1797490164', entity_id='1411',
+                            trip_id='100737495LA66905', stop_sequence='14', stop_id='31009',
+                            route_id='', vehicle_id='7821', direction_id='0')
+        self.assertIs(self.expr.fn(below_budget), False)
+
+    def test_partial_or_substituted_snapshot_slice_blocks(self):
+        validate = self.s['validate_reviewed_snapshot_slice']
+        validate(self.keys, self.registry)
+        for keys in [self.keys[:-1], self.keys + [self.keys[0]],
+                     self.keys[:-1] + [self.keys[-1][:-1] + ('OTHER',)]]:
+            with self.assertRaises(ValueError):
+                validate(keys, self.registry)
+
+    def test_threshold_is_unchanged_and_would_still_block_unreviewed_rows(self):
+        self.assertEqual(self.s['MAX_INVALID_SERVICE_DATE_RATE'], .001)
+        with self.assertRaises(ValueError):
+            self.s['validate_service_date_quality'](121426364, 29, 0, 24 / 2437)
+        self.s['validate_service_date_quality'](121426364, 5, 0, 1 / 28881)
 
 
 if __name__ == '__main__':

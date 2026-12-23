@@ -533,6 +533,8 @@ vehicle_positions_silver = deduplicate_latest(
 # under the ordinary 0.1% gate. Other identities or changes to the checked profile remain unreviewed.
 # Added 2026-12-03: 57 exact keys in each of snapshots 1796089770 / 1796090991.
 # Evidence: Bronze v6290; blank start_date/start_time, route 314, trip 10314123, vehicle A532.
+# Added 2026-12-23: 24 exact keys of snapshot 1797472176 (24 of 2,437 rows, 0.985%).
+# Evidence: Bronze v7627; blank start_date/start_time, route 314, trip 10314126, vehicle A518.
 # No automatic acceptance of other identities or profiles; Bronze remains unchanged.
 REVIEWED_SERVICE_DATE_EXCEPTIONS = {
     1794498556: {
@@ -713,6 +715,43 @@ REVIEWED_SERVICE_DATE_EXCEPTIONS = {
             ('7', '71245'),
             ('8', '82507'),
             ('9', '71219'),
+        ],
+    },
+    1797472176: {
+        "entity_id": "82",
+        "trip_id": "10314126",
+        "n": 24,
+        "vehicle_id": "A518",
+        "direction_id": "1",
+        "route_id": "314",
+        "start_time": "",
+        "service_date_raw": "",
+        "sha256": "62b01f2a1da81da978cdea49730073565de909d0156432443dac16628dba80fc",
+        "stop_keys": [
+            ('36', '73563'),
+            ('37', '73462'),
+            ('38', '73565'),
+            ('39', '73566'),
+            ('40', '73567'),
+            ('41', '71189'),
+            ('42', '72737'),
+            ('43', '71191'),
+            ('44', '71192'),
+            ('45', '71194'),
+            ('46', '71193'),
+            ('47', '71195'),
+            ('48', '71196'),
+            ('49', '71197'),
+            ('50', '71198'),
+            ('51', '71199'),
+            ('52', '82508'),
+            ('53', '71200'),
+            ('54', '71201'),
+            ('55', '71202'),
+            ('56', '71203'),
+            ('57', '71205'),
+            ('58', '71206'),
+            ('59', '73453'),
         ],
     },
 }

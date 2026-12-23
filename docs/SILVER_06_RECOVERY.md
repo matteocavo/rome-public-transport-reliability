@@ -1,5 +1,29 @@
 # Silver 06: reviewed service-date quarantine recovery
 
+## Addendum 23 December 2026: snapshot 1797472176
+
+Status: repository change only, **not deployed**. No notebook import, job change or
+run is authorized by this section. The status and hashes below describe the source
+that was in production before this addendum.
+
+Notebook 06 failed 29 consecutive downstream runs (17 December 03:31 - 20 December
+15:31 UTC) with `service-date exclusion budget exceeded`. A read-only diagnostic of
+Bronze trip updates v7627, limited to feeds from 17 December 00:29 UTC, found one
+snapshot above the unchanged 0.1% budget:
+
+| Feed timestamp | Entity | Trip | Route | Vehicle | Rows |
+| --- | --- | --- | --- | --- | --- |
+| 1797472176 (17 December 01:49:36 UTC) | 82 | 10314126 | 314 | A518 | 24 of 2,437 (0.985%) |
+
+The entry requires direction `1`, empty start_time and raw start_date, NULL
+service_date and the exact stop keys. Fingerprint:
+`62b01f2a1da81da978cdea49730073565de909d0156432443dac16628dba80fc`.
+Inventory: `tests/fixtures/silver06_reviewed_24/key_inventory.json`. The registry
+grows from 146 to 170 reviewed identities.
+
+The window held one more invalid row (snapshot 1797490164, 1 of 28,881). It is
+**not** registered and stays under the ordinary gate. Bronze is unchanged.
+
 Status (4 December 2026): notebook 06 is synchronized with the deployed,
 re-exported source below. This PR records an existing production recovery; it
 does not deploy a notebook, change a job, or authorize a run.
