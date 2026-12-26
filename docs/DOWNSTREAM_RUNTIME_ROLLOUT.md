@@ -286,6 +286,8 @@ Lag della release manuale: Bronze snapshot a fine run -> Silver 2752s; Silver ->
 
 ## Modalità ibrida incremental/full (27–28 novembre 2026)
 
+**Nota:** finestra massima, soglia del preflight e notifiche descritte qui sotto sono superate dalla [configurazione del 26 dicembre 2026](#configurazione-effettiva-del-job-downstream-26-dicembre-2026).
+
 **Stato:** implementazione e validazione iniziale completate; esito **GO**. Il Job `1084265487272426` (`06_13_downstream_operational_refresh`) opera in modalità ibrida; resta il monitoraggio ordinario. La sezione precedente documenta il rollout del 26 ottobre (06 sempre full, trigger ogni 2 ore) e non è riscritta.
 
 ### Funzionamento
@@ -386,3 +388,55 @@ nessun ulteriore ciclo di prova obbligatorio per chiudere la validazione inizial
 
 E1/O1 del notebook 08 non è distribuito da questa modifica; E2 resta sospesa.
 La dashboard BI e il percorso Gold 13 restano distinti dall'archivio Neon.
+
+## Configurazione effettiva del job downstream: 26 dicembre 2026
+
+Riguarda il job `1084265487272426`. Il resto del job (trigger ogni 3 ore, task, timeout, soglie di qualità) non è cambiato.
+
+| Impostazione | Prima | Dopo | Nel template del repository |
+| --- | --- | --- | --- |
+| `max_window_seconds` | 21600 | 1209600 (14 giorni) | sì |
+| Notifica e-mail in caso di errore | assente | configurata sul job | no |
+
+### Finestra configurata e finestra effettiva
+
+Il preflight 06a sceglie `incremental` se entrambe le finestre sono **≤ 1.207.800 s**, non 1.209.600 s. La soglia è calcolata in `notebooks/06a_downstream_mode_preflight.py` come `max_window_seconds - preflight_margin_seconds`, dove `preflight_margin_seconds=1800` è un parametro del task. Lo stesso scarto esisteva prima (21600 configurati, soglia 19800).
+
+06 e 07 ricalcolano la finestra quando vengono eseguiti, dopo il preflight, e si fermano con errore se supera `max_window_seconds`. Il margine lascia spazio ai dati ingeriti nel frattempo (lettura del codice, non provata al limite). La finestra include anche `safety_window_seconds=3600`.
+
+### Perché è cambiata
+
+Con un ciclo ogni 3 ore la finestra ordinaria è di circa 14.400 s. Con la soglia a 19800 s, un solo ciclo mancato portava al `full`, che aveva già superato il timeout del task 07.
+
+### Notifica di errore (configurazione manuale)
+
+Il repository è pubblico e il template non contiene destinatari: `email_notifications` è vuoto. La notifica va aggiunta a mano sul job (`on_failure`). **Riapplicare il template così com'è può rimuovere la notifica attiva**; inoltre il template ha il trigger `PAUSED` e non va applicato alla cieca.
+
+### Rollback
+
+Richiede un'autorizzazione separata. `jobs update` sostituisce l'intero elenco `parameters`, quindi vanno indicati tutti e tre:
+
+```json
+{
+  "job_id": 1084265487272426,
+  "new_settings": {
+    "parameters": [
+      {"name": "incremental_enabled", "default": "true"},
+      {"name": "safety_window_seconds", "default": "3600"},
+      {"name": "max_window_seconds", "default": "21600"}
+    ]
+  },
+  "fields_to_remove": ["email_notifications"]
+}
+```
+
+```bash
+databricks jobs update --json @rollback.json --profile <PROFILE>
+```
+
+### Limiti noti
+
+- Un `incremental` su più giorni non è mai stato eseguito. I timeout restano 3000 s per 06 e 1680 s per 07.
+- Oltre la soglia il preflight torna a scegliere `full`.
+- La notifica e-mail non è mai stata provata con un errore reale.
+- La notifica non copre i run mai creati (per esempio per quota esaurita o trigger in pausa), né i fallimenti del workflow Persist su GitHub.

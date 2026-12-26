@@ -147,7 +147,7 @@
     },
     {
       "name": "max_window_seconds",
-      "default": "21600"
+      "default": "1209600"
     }
   ]
 }

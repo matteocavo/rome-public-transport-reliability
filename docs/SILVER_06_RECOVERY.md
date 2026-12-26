@@ -2,9 +2,43 @@
 
 ## Addendum 23 December 2026: snapshot 1797472176
 
-Status: repository change only, **not deployed**. No notebook import, job change or
-run is authorized by this section. The status and hashes below describe the source
-that was in production before this addendum.
+Status: **deployed on 23 December 2026** and recovered. The registry change was merged
+as PR #52 (`82bf259`), imported into the live notebook 06 and re-exported
+byte-identical (SHA-256
+`45c0606131038e4753a80c97e8092d6f98e8f8c31345a6d1cccdfa5208731480`). This section does
+not authorize further imports, job changes or runs. The status and hashes further
+below describe the source that was in production before this addendum.
+
+### Recovery outcome (23-26 December 2026)
+
+- One authorized manual run, `643119590391685` (23 December 11:17-11:43 UTC),
+  succeeded in incremental mode: 4,202,078 Silver rows, quality `PASSED`, 25
+  quarantined rows (the 24 below plus one previously reviewed), Gold `PASS`, Persist
+  100 rows inserted.
+- The downstream trigger, paused during the diagnosis, was re-enabled at 11:46:22 UTC
+  with an unchanged configuration.
+- Every scheduled downstream run from 23 December 13:55 UTC to 26 December 07:55 UTC
+  succeeded without retries, in incremental mode, with its Persist workflow successful.
+
+### Closure (26 December 2026)
+
+The incident is **closed**.
+
+- Last reviewed sequence: 16 of 16 scheduled runs, 24 December 10:55 UTC to 26 December
+  07:55 UTC, all `SUCCESS` and incremental, quality `PASSED`, Gold `PASS`, Persist
+  successful, no missed 3-hour cycle.
+- The downstream job then had `max_window_seconds` raised from 21600 to 1209600 and an
+  e-mail notification on failure added. The previous threshold could not absorb a single
+  missed cycle. The first run after the change, `951288052467954` (07:55-08:17 UTC),
+  succeeded, including Persist (100 rows inserted).
+- Residual risks: an incremental catch-up over several days has never run; the e-mail
+  notification has never fired; runs that are never created and Persist failures on
+  GitHub are not covered by it.
+
+Effective configuration, the 1800 s preflight margin, rollback and limits are in
+[DOWNSTREAM_RUNTIME_ROLLOUT.md](DOWNSTREAM_RUNTIME_ROLLOUT.md#configurazione-effettiva-del-job-downstream-26-dicembre-2026).
+
+### Cause
 
 Notebook 06 failed 29 consecutive downstream runs (17 December 03:31 - 20 December
 15:31 UTC) with `service-date exclusion budget exceeded`. A read-only diagnostic of
